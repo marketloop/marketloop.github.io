@@ -37,7 +37,7 @@ main .hero{margin:6px 0 16px; border:1px solid #DCEAF8; border-radius:22px; box-
 .tabs::-webkit-scrollbar{display:none}
 .tab{appearance:none; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:999px; padding:11px 16px; font-size:15px; font-weight:800; white-space:nowrap; cursor:pointer; min-height:46px; transition:background-color .15s, color .15s, border-color .15s, transform .1s}
 .tab:active{transform:scale(.97)}
-.tab[aria-selected="true"]{background:linear-gradient(135deg,#2563EB,#3B82F6); border-color:#2563EB; color:var(--on-accent); box-shadow:0 4px 12px rgba(37,99,235,.28)}
+.tab[aria-selected="true"]{background:linear-gradient(135deg,#1D4ED8,#2563EB); border-color:#2563EB; color:var(--on-accent); box-shadow:0 4px 12px rgba(37,99,235,.28)}
 main{padding-bottom:10px}
 .panel{padding-top:20px}
 .panel[hidden]{display:none}
