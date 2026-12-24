@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>은퇴 후 소득 공백기 계산기 | 상한가와 무한루프</title>
+<meta name="description" content="퇴직부터 연금 개시 직전까지 생활비에 필요한 자금과 부족한 시점을 확인합니다.">
+<link rel="canonical" href="https://marketloop.github.io/bridge.html">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="scenarios.css">
+<script defer src="scenarios.js"></script>
+</head>
+<body><main class="wrap scenario">
+<header class="hero"><a href="calculators.html">← 전체 금융 계산기</a>
+<h1>은퇴 후 소득 공백기 계산기</h1><p>퇴직부터 연금 개시 직전까지 생활비에 필요한 자금과 부족한 시점을 확인합니다.</p></header>
+<form class="card" id="scenario" data-model="bridge" autocomplete="off">
+    <div class="fields">
+      <label class="field"><span>퇴직 나이 · 만 세</span><input type="number" required id="age" min="0" max="120" step="1" value="58"></label>
+      <label class="field"><span>연금 개시 나이 · 만 세</span><input type="number" required id="start" min="0" max="120" step="1" value="65"></label>
+      <label class="field"><span>퇴직 시 가용자산 · 만 원</span><input type="number" required id="assets" min="0" max="1000000000" step="any" value="20000"></label>
+      <label class="field"><span>퇴직 당시 월 생활비 · 만 원</span><input type="number" required id="cost" min="0" max="1000000000" step="any" value="350"></label>
+      <label class="field"><span>공백기 세후 월 소득 · 만 원</span><input type="number" required id="income" min="0" max="1000000000" step="any" value="100"></label>
+      <label class="field"><span>연 물가 상승률 · %</span><input type="number" required id="inflation" min="-99" max="100" step="any" value="2"></label>
+      <label class="field"><span>세후 연 수익률 · %</span><input type="number" required id="growth" min="-99" max="100" step="any" value="3"></label>
+    </div>
+    <div class="actions"><button type="submit">계산하기</button><button type="reset">예시 복원</button></div>
+</form>
+<dl id="result" class="hero-result" aria-live="polite" tabindex="-1"></dl>
+<details class="card" open><summary>계산 방법과 가정</summary>
+<p>두 나이의 차이를 개월로 환산합니다. 매월 초 물가를 반영한 생활비에서 고정 소득을 뺀 부족분만 인출합니다. 남는 소득은 저축하지 않습니다. 부족분의 현재가치 합계가 퇴직 시 필요자금입니다. 잔액은 0원까지만 줄어들고 부채는 계산하지 않습니다. 연간 변동률은 월 복리로 환산합니다.</p><strong>계산 예시</strong><p>퇴직 58세, 연금 개시 65세라면 공백은 84개월입니다. 물가와 수익률이 0%이고 매월 250만 원이 부족하면 2억 1천만 원이 필요합니다.</p></details>
+<p>기본값은 예시입니다. 입력값은 브라우저에서만 계산합니다.</p>
+<footer><a href="./">홈</a> · <a href="calculators.html">전체 계산기</a> · <a href="disclaimer.html">면책사항</a></footer>
+</main></body></html>

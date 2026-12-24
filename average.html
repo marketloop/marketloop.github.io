@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>주식 물타기·손실복구 계산기 | 상한가와 무한루프</title>
+<meta name="description" content="현재가에 추가 매수할 때 평균단가와 본전까지 필요한 상승률을 비교합니다.">
+<link rel="canonical" href="https://marketloop.github.io/average.html">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="scenarios.css">
+<script defer src="scenarios.js"></script>
+</head>
+<body><main class="wrap scenario">
+<header class="hero"><a href="calculators.html">← 전체 금융 계산기</a>
+<h1>주식 물타기·손실복구 계산기</h1><p>현재가에 추가 매수할 때 평균단가와 본전까지 필요한 상승률을 비교합니다.</p></header>
+<form class="card" id="scenario" data-model="average" autocomplete="off">
+    <div class="fields">
+      <label class="field"><span>기존 평균단가 · 원</span><input type="number" required id="cost" min="0.01" max="1000000000" step="any" value="10000"></label>
+      <label class="field"><span>보유 수량 · 주</span><input type="number" required id="shares" min="1e-06" max="1000000000" step="any" value="100"></label>
+      <label class="field"><span>현재가 · 원</span><input type="number" required id="price" min="0.01" max="1000000000" step="any" value="5000"></label>
+      <label class="field"><span>추가 매수 수량 · 주</span><input type="number" required id="extra" min="0" max="1000000000" step="any" value="100"></label>
+    </div>
+    <div class="actions"><button type="submit">계산하기</button><button type="reset">예시 복원</button></div>
+</form>
+<dl id="result" class="hero-result" aria-live="polite" tabindex="-1"></dl>
+<details class="card" open><summary>계산 방법과 가정</summary>
+<p>새 평균단가는 총 매수금 ÷ 총 수량입니다. 본전까지 필요한 상승률은 평균단가 ÷ 현재가에서 1을 빼서 계산하며, 이미 본전 이상이면 0%입니다. 세금과 수수료는 제외합니다. </p><strong>계산 예시</strong><p>1만 원에 산 100주에 5천 원으로 100주를 추가하면 평균단가는 7,500원입니다. 본전까지 필요한 상승률은 100%에서 50%로 줄지만 평가손실은 50만 원 그대로입니다.</p></details>
+<p>기본값은 예시입니다. 입력값은 브라우저에서만 계산합니다.</p>
+<footer><a href="./">홈</a> · <a href="calculators.html">전체 계산기</a> · <a href="disclaimer.html">면책사항</a></footer>
+</main></body></html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>배당금이 월급을 넘어서는 날 | 상한가와 무한루프</title>
+<meta name="description" content="세후 월 분배금이 월 실수령액에 처음 도달하는 시점을 계산합니다.">
+<link rel="canonical" href="https://marketloop.github.io/crossover.html">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="scenarios.css">
+<script defer src="scenarios.js"></script>
+</head>
+<body><main class="wrap scenario">
+<header class="hero"><a href="calculators.html">← 전체 금융 계산기</a>
+<h1>배당금이 월급을 넘어서는 날</h1><p>세후 월 분배금이 월 실수령액에 처음 도달하는 시점을 계산합니다.</p></header>
+<form class="card" id="scenario" data-model="crossover" autocomplete="off">
+    <div class="fields">
+      <label class="field"><span>현재 투자자산 · 만 원</span><input type="number" required id="capital" min="0.01" max="1000000000" step="any" value="10000"></label>
+      <label class="field"><span>세후 월 분배금 · 만 원</span><input type="number" required id="income" min="0" max="1000000000" step="any" value="50"></label>
+      <label class="field"><span>월급 실수령액 · 만 원</span><input type="number" required id="salary" min="0.01" max="1000000000" step="any" value="300"></label>
+      <label class="field"><span>월 추가 투자금 · 만 원</span><input type="number" required id="saving" min="0" max="1000000000" step="any" value="100"></label>
+      <label class="field"><span>분배금 재투자율 · %</span><input type="number" required id="reinvest" min="0" max="100" step="any" value="100"></label>
+      <label class="field"><span>연 가격 상승률 · %</span><input type="number" required id="growth" min="-99" max="100" step="any" value="2"></label>
+      <label class="field"><span>연 월급 상승률 · %</span><input type="number" required id="raise" min="-99" max="100" step="any" value="2"></label>
+    </div>
+    <div class="actions"><button type="submit">계산하기</button><button type="reset">예시 복원</button></div>
+</form>
+<dl id="result" class="hero-result" aria-live="polite" tabindex="-1"></dl>
+<details class="card" open><summary>계산 방법과 가정</summary>
+<p>현재 월 분배금을 투자자산으로 나눈 월 분배율을 유지합니다. 매월 가격 변동을 적용하고 월말에 추가 납입액과 재투자액을 더합니다. 가격 상승률에는 분배금을 포함하지 마세요. 도달 후 전액을 생활비로 쓸 때의 분배금이며 지속 지급을 보장하지 않습니다. 연간 변동률은 월 복리로 환산합니다. 최초 달성 여부는 최대 100년까지 계산합니다.</p><strong>계산 예시</strong><p>자산 1억 원에서 매월 50만 원을 받으면 월 분배율은 0.5%입니다. 같은 비율로 월 300만 원을 받으려면 자산 6억 원이 필요합니다.</p></details>
+<p>기본값은 예시입니다. 입력값은 브라우저에서만 계산합니다.</p>
+<footer><a href="./">홈</a> · <a href="calculators.html">전체 계산기</a> · <a href="disclaimer.html">면책사항</a></footer>
+</main></body></html>

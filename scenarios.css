@@ -1,0 +1,14 @@
+.scenario {max-width:850px; word-break:keep-all; overflow-wrap:anywhere}
+.scenario .hero p,.scenario .field span,.scenario details,.scenario button {font-size:17px}
+.scenario h1 {margin-top:16px;line-height:1.4}
+.scenario .fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:18px}
+.scenario input {width:100%;font-size:19px}
+.scenario .actions {display:flex;gap:10px;margin-top:24px}
+.scenario button {padding:14px 12px;border:none;border-radius:12px;background:var(--fill);cursor:pointer;font-weight:bold}
+.scenario button[type=submit] {flex:1;background:var(--accent);color:var(--on-accent)}
+.scenario dl {margin:20px 0;scroll-margin:24px}
+.scenario dl div {display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.scenario dl div:first-child {font-size:22px;font-weight:bold;color:var(--accent)}
+.scenario dd {margin:0 0 0 auto;font-weight:bold;font-variant-numeric:tabular-nums}
+.scenario summary {cursor:pointer;font-weight:bold}
+.scenario footer {font-size:16px}
