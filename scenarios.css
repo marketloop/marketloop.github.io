@@ -19,8 +19,8 @@
 .scenario dl div {margin:0 18px;align-items:center}
 .scenario dl div:last-child {border-bottom:none}
 .scenario dl div:first-child {
-  display:block;margin:0;background:var(--peach) var(--art) right 14px center / 98px auto no-repeat;
-  color:var(--copper);padding:22px 118px 22px 20px;border-radius:20px;border:0;
+  display:block;margin:0;background:var(--art) right 14px center / 98px auto no-repeat,linear-gradient(135deg,#E8F2FF 0%,#EEFBF7 100%);
+  color:#1E3A8A;padding:22px 118px 22px 20px;border-radius:20px;border:1px solid var(--sky,#DCEAF8);
   min-height:116px;font-size:17px
 }
 .scenario dl div:first-child dd {font-size:clamp(24px,5vw,32px);margin-top:6px;line-height:1.35}
@@ -37,12 +37,11 @@
 #metrics {background:var(--mint);color:var(--pine);border-radius:20px;padding:16px 20px;margin-bottom:14px}
 #summary .split {display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:16px}
 #fraction {font-size:24px}
-#metrics progress {width:100%;height:12px;margin:12px 0 8px;appearance:none;border:0;background:#b4dfd3;border-radius:12px;overflow:hidden}
-#metrics progress::-webkit-progress-bar {background:#b4dfd3}
-#metrics progress::-webkit-progress-value {background:#00836a;border-radius:12px}
-#metrics progress::-moz-progress-bar {background:#00836a;border-radius:12px}
-#trend {margin:0 0 14px;--pay:#b85a08;--dividend:var(--accent)}
-@media(prefers-color-scheme:dark){#trend{--pay:#ffbc76}}
+#metrics progress {width:100%;height:12px;margin:12px 0 8px;appearance:none;border:0;background:#C6F1E5;border-radius:12px;overflow:hidden}
+#metrics progress::-webkit-progress-bar {background:#C6F1E5}
+#metrics progress::-webkit-progress-value {background:#0D9488;border-radius:12px}
+#metrics progress::-moz-progress-bar {background:#0D9488;border-radius:12px}
+#trend {margin:0 0 14px;--pay:#B45309;--dividend:var(--accent)}
 #trend svg {display:block;width:100%;max-height:265px;margin:14px 0 4px}
 #trend strong {font-size:18px}
 #trend .wages {color:var(--pay)}
@@ -54,6 +53,6 @@
 #conditions summary {margin-bottom:14px;color:var(--accent)}
 #conditions:not([open]) summary {margin:0}
 @media(max-width:390px){
-  .scenario dl div:first-child {background-size:72px auto;padding-right:90px}
+  .scenario dl div:first-child {background-size:72px auto,100% 100%;padding-right:90px}
   .scenario .actions button {font-size:16px}
 }

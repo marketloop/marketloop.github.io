@@ -1,27 +1,22 @@
 :root{
-  --bg:#F4F6F9; --card:#FFFFFF; --line:#D9DFE8; --fill:#EEF2F7;
-  --text:#111827; --muted:#465366; --faint:#667085;
-  --accent:#1B4FD8; --accent-soft:#E8EEFF; --on-accent:#FFFFFF;
-  --ok:#116B33; --ok-soft:#E4F4EA;
-  --warn:#A5480B; --warn-soft:#FFF0DF;
-  --bad:#AD1F15; --bad-soft:#FDECEA;
-  --radius:16px;
-  --shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.06);
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#0E1014; --card:#181B21; --line:#2E3440; --fill:#222731;
-    --text:#F2F4F8; --muted:#B9C2D0; --faint:#9AA4B5;
-    --accent:#8CADFF; --accent-soft:#1D2A4D; --on-accent:#0E1014;
-    --ok:#6ADB93; --ok-soft:#12301E; --warn:#F7B25A; --warn-soft:#3A2A10;
-    --bad:#FF8B80; --bad-soft:#3A1916;
-    --shadow:none;
-  }
+  color-scheme:light;
+  --bg:#F8FAFC; --card:#FFFFFF; --line:#E5EAF0; --fill:#F4F7FB;
+  --text:#1E293B; --muted:#475569; --faint:#5B6B7E;
+  --accent:#2563EB; --accent-soft:#EAF2FF; --on-accent:#FFFFFF;
+  --ok:#166534; --ok-soft:#E1F6E9;
+  --warn:#B45309; --warn-soft:#FFF3E0;
+  --bad:#B91C1C; --bad-soft:#FDE7E7;
+  --radius:20px;
+  --shadow:0 6px 24px rgba(15,23,42,.05),0 1px 2px rgba(15,23,42,.04);
+  --hero-grad:linear-gradient(135deg,#EFF6FF 0%,#F5FAFF 45%,#F0FDF9 100%);
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{
-  margin:0; background:var(--bg); color:var(--text);
+  margin:0; min-height:100vh; color:var(--text);
+  background-color:var(--bg);
+  background-image:radial-gradient(900px 460px at 92% -60px,#EAF5FF 0%,rgba(234,245,255,0) 62%),radial-gradient(720px 420px at -10% 0,#E7FBF2 0%,rgba(231,251,242,0) 58%),linear-gradient(180deg,#FBFDFF 0%,#F8FAFC 46%,#F6FAF9 100%);
+  background-repeat:no-repeat;
   font-family:Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   font-size:16px; line-height:1.6; word-break:keep-all; overflow-wrap:break-word;
   -webkit-tap-highlight-color:transparent; overflow-x:hidden;
@@ -29,19 +24,20 @@ body{
 button,input,select{font:inherit; color:inherit}
 a{color:var(--accent)}
 .wrap{width:100%; max-width:980px; margin:0 auto; padding:0 18px}
-.hero{padding:28px 0 16px}
-.brand{display:inline-block; margin:0 0 8px; padding:5px 12px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:13px; font-weight:800; letter-spacing:.02em}
+.hero{padding:26px 18px 20px; background:var(--hero-grad); border-bottom:1px solid #DCEAF8; border-radius:0 0 26px 26px}
+main .hero{margin:6px 0 16px; border:1px solid #DCEAF8; border-radius:22px; box-shadow:var(--shadow)}
+.brand{display:inline-block; margin:0 0 8px; padding:5px 13px; border-radius:999px; background:#D6F7ED; color:#0D5C52; font-size:13px; font-weight:800; letter-spacing:.02em}
 .hero h1{margin:0; font-size:30px; line-height:1.2; letter-spacing:-.02em; font-weight:800}
 .hero p{margin:8px 0 0; color:var(--muted); font-size:14.5px}
-.tabbar{position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line); padding:0 0}
+.tabbar{position:sticky; top:0; z-index:20; background:#FBFDFF; border-bottom:1px solid var(--line); padding:0 0}
 @supports (background: color-mix(in srgb, white 50%, transparent)){
-  .tabbar{background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px)}
+  .tabbar{background:color-mix(in srgb, white 82%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px)}
 }
 .tabs{display:flex; gap:8px; overflow-x:auto; padding:10px 18px; scrollbar-width:none; -webkit-overflow-scrolling:touch; width:100%; max-width:980px; margin:0 auto}
 .tabs::-webkit-scrollbar{display:none}
 .tab{appearance:none; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:999px; padding:11px 16px; font-size:15px; font-weight:800; white-space:nowrap; cursor:pointer; min-height:46px; transition:background-color .15s, color .15s, border-color .15s, transform .1s}
 .tab:active{transform:scale(.97)}
-.tab[aria-selected="true"]{background:var(--accent); border-color:var(--accent); color:var(--on-accent)}
+.tab[aria-selected="true"]{background:linear-gradient(135deg,#2563EB,#3B82F6); border-color:#2563EB; color:var(--on-accent); box-shadow:0 4px 12px rgba(37,99,235,.28)}
 main{padding-bottom:10px}
 .panel{padding-top:20px}
 .panel[hidden]{display:none}
@@ -174,19 +170,9 @@ footer{padding:36px 0 48px; color:var(--faint); font-size:13px; text-align:cente
 
 /* Shared palette and controls for both calculator engines and their guides. */
 :root {
-  --bg:#f2f7ff; --fill:#f5f8fe; --line:#d7e3f3; --text:#142c50;
-  --accent:#2059dc; --accent-soft:#e3edff; --muted:#425873; --faint:#526581;
-  --peach:#ffe9d4; --copper:#8c3916; --mint:#d9f5eb; --pine:#075d50;
-  --lilac:#f0ebff; --radius:20px; --shadow:0 5px 18px #204e9310;
+  --peach:#E6F1FF; --copper:#1D4ED8; --mint:#D6F7ED; --pine:#0D5C52;
+  --lilac:#ECE9FF; --sky:#DCEAF8;
   --art:url("piggy.svg");
-}
-@media (prefers-color-scheme:dark) {
-  :root {
-    --bg:#101c30; --fill:#1d3049; --line:#394f68; --text:#f2f7ff;
-    --card:#17263c; --accent:#99bbff; --accent-soft:#243d65;
-    --muted:#d0dcef; --faint:#b3c5db; --peach:#492f27; --copper:#ffd0aa;
-    --mint:#143f3a; --pine:#98f1d9; --lilac:#332f52;
-  }
 }
 body {font-size:17px; overflow-wrap:anywhere}
 :focus-visible {outline:3px solid var(--accent);outline-offset:3px}
@@ -202,9 +188,13 @@ body {font-size:17px; overflow-wrap:anywhere}
 }
 .field small,.k-sub,.hr-sub,.note {font-size:15px}
 .panel-head,.hero:has(.brand) h1,main.wrap:has(#answers) h2 {
-  position:relative;padding:18px 100px 18px 18px;background:var(--peach);
-  color:var(--copper);margin:12px 0 18px;border-radius:var(--radius);min-height:96px;
+  position:relative;padding:18px 100px 18px 18px;
+  background:linear-gradient(135deg,#E8F2FF 0%,#EEFBF7 100%);
+  color:#1E3A8A;border:1px solid var(--sky);
+  margin:12px 0 18px;border-radius:var(--radius);min-height:96px;
+  box-shadow:0 6px 20px rgba(37,99,235,.08);
 }
+.hero:has(.brand) h1 {background:#FFFFFF;color:#1E3A8A}
 #panel-health {--art:url("protection.svg")}
 #panel-stock {--art:url("growth.svg")}
 #panel-dsr {--art:url("home-loan.svg")}

@@ -29,7 +29,8 @@
 }
 .guide:has(iframe,.directory) h1 {
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  background:var(--tile,var(--peach));padding:14px 18px;border-radius:20px;color:var(--text)
+  background:var(--tile,var(--peach));padding:14px 18px;border-radius:20px;color:var(--text);
+  box-shadow:var(--shadow)
 }
 .guide:has(iframe,.directory) h1::after,.dirgrid a::before {
   display:block;content:"";background:var(--art) center/contain no-repeat;flex:0 0 82px;height:78px
@@ -54,6 +55,6 @@
 
 /* Home shortcuts to the five new standalone calculators. */
 .quicklinks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
-.quicklinks a {display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:15px;font-weight:700;text-decoration:none}
+.quicklinks a {display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:15px;font-weight:700;text-decoration:none;box-shadow:0 2px 8px rgba(15,23,42,.04)}
 .quicklinks a:hover,.quicklinks a:focus {border-color:var(--accent);color:var(--accent)}
 
