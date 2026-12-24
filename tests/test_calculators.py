@@ -387,10 +387,10 @@ class TestPensionHealth(unittest.TestCase):
         self.assertTrue(res3["a_eligible"] and res3["b_eligible"])
         self.assertFalse(res3["any_drop"])
         self.assertEqual(res3["household_premium"]["assessed_income_annual"], 6_000_000)
-        # 재산 6억 → 공제 5억 → 33등급 812점 → 171,738; 35,950 + 171,738 = 207,688 → 207,680 / LTC 27,290 / 234,970
+        # 재산 6억 → 공제 5억 → 33등급 812점 → 171,738; 35,950 + 171,738 = 207,688 → 207,680 / LTC 27,280 / 234,960
         self.assertEqual(res3["household_premium"]["health_premium"], 207_680)
-        self.assertEqual(res3["household_premium"]["ltc_premium"], 27_290)
-        self.assertEqual(res3["household_premium"]["total_month"], 234_970)
+        self.assertEqual(res3["household_premium"]["ltc_premium"], 27_280)
+        self.assertEqual(res3["household_premium"]["total_month"], 234_960)
         # 부부 동반 탈락은 재산요건이 아니라 소득요건 때문임을 명시
         a4 = dict(public_pension=6_000_000)
         b4 = dict(business_income=3_000_000, registered=True)
@@ -598,18 +598,55 @@ class TestPensionHealth(unittest.TestCase):
         self.assertEqual(res3["recovery_status"], "unrecoverable")
         self.assertEqual(res3["recovery_label"], "자격 회복 불가")
 
-    def test_ltc_premium_uses_official_rate_ratio(self):
-        # 공식 보험료율(장기요양 0.9448% ÷ 건강보험 7.19%) 사용 → 반올림 13.14%와 차이 나는 지점
+    def test_ltc_premium_uses_rounded_legal_ratio(self):
+        # 노인장기요양보험법 제9조제1항·부칙 제3조: 장기요양보험료율 ÷ 건강보험료율 비율을 소수점 이하 다섯째자리에서 반올림
+        # 2026년 0.9448% ÷ 7.19% = 0.131405… → 0.1314 (2026년 11월분부터 적용)
         rp = ph.calc_regional_premium(120_000_000, 0)  # 소득월액 1,000만 → 건강보험료 719,000
         self.assertEqual(rp["health_premium"], 719_000)
-        # 719,000 × 0.9448 ÷ 7.19 = 94,480 (13.14% 적용 시 94,470)
-        self.assertEqual(rp["ltc_premium"], 94_480)
-        self.assertAlmostEqual(rp["ltc_effective_ratio_pct"], 0.9448 / 7.19 * 100, places=10)
-        self.assertNotEqual(rp["ltc_premium"], ph.floor10(rp["health_premium"] * 0.1314))
-        # 2027년: 0.9994% ÷ 7.19%
+        # 719,000 × 0.1314 = 94,476.6 → 94,470 (종전 반올림 전 비율 0.9448 ÷ 7.19면 94,480)
+        self.assertEqual(rp["ltc_premium"], 94_470)
+        self.assertEqual(rp["ltc_premium_prior"], 94_480)
+        self.assertEqual(rp["ltc_prior_months"], 10)
+        self.assertAlmostEqual(rp["ltc_effective_ratio_pct"], 13.14, places=10)
+        self.assertAlmostEqual(rp["ltc_raw_ratio_pct"], 0.9448 / 7.19 * 100, places=10)
+        self.assertEqual(rp["total_month"], 813_470)
+        self.assertEqual(rp["total_year"], 9_761_640)          # 현행 월 × 12 단순 환산
+        self.assertEqual(rp["total_year_actual"], 9_761_740)   # 1~10월 종전 비율 + 11~12월 반올림 비율
+        # 2027년: 0.9994% ÷ 7.19% = 0.138998… → 0.1390 (1월분부터 전 기간 적용, 종전 월분 없음)
         rp27 = ph.calc_regional_premium(120_000_000, 0, ph.load_rates(2027))
         self.assertEqual(rp27["health_premium"], 719_000)
-        self.assertEqual(rp27["ltc_premium"], ph.floor10(719_000 * 0.9994 / 7.19))
+        self.assertEqual(rp27["ltc_premium"], 99_940)
+        self.assertIsNone(rp27["ltc_premium_prior"])
+        self.assertEqual(rp27["ltc_prior_months"], 0)
+        self.assertEqual(rp27["total_year_actual"], rp27["total_year"])
+
+    def test_ltc_rounding_synthetic_cases_and_boundaries(self):
+        # 2026 직계존속(부모), 사업소득 22,000,000원(등록), 나머지 0
+        res = ph.calc_health(0, 0, 0, 22_000_000, 0, 0, "parent", True, False, False)
+        rp = res["regional_premium"]
+        self.assertEqual(rp["health_premium"], 131_810)   # 1,833,333.33 × 7.19% = 131,816.67 → 절사
+        self.assertEqual(rp["ltc_premium"], 17_310)       # 131,810 × 0.1314 = 17,319.83 → 17,310 (종전 17,320)
+        self.assertEqual(rp["ltc_premium_prior"], 17_320)
+        self.assertEqual(rp["total_month"], 149_120)
+        self.assertEqual(rp["total_year"], 1_789_440)
+        self.assertEqual(rp["total_year_actual"], 1_789_540)  # 131,810×12 + 17,320×10 + 17,310×2
+        # 2027 사업소득 16,690,000원 → 건강보험료 100,000원 → 100,000 × 0.1390 = 13,900 (정확히 10원 경계)
+        res27 = ph.calc_health(0, 0, 0, 16_690_000, 0, 0, "parent", True, False, False, False, 2027)
+        rp27 = res27["regional_premium"]
+        self.assertEqual(rp27["health_premium"], 100_000)
+        self.assertEqual(rp27["ltc_premium"], 13_900)      # 부동소수점 오차 방어(100,000 × 0.139 = 13,900)
+        self.assertEqual(rp27["total_month"], 113_900)
+        self.assertEqual(rp27["total_year"], 1_366_800)
+        self.assertEqual(rp27["total_year_actual"], 1_366_800)
+        # 10원 절사 방향: 2026 131,810 × 0.1314 = 17,319.834 → 17,310(올림 없음)
+        self.assertEqual(rp["ltc_premium"], ph.floor10(131_810 * 0.1314))
+        self.assertNotEqual(rp["ltc_premium"], rp["ltc_premium_prior"])
+        # 2026년 10원 경계: 20,160 × 0.1314 = 2,648.9 → 2,640 / 20,170 × 0.1314 = 2,650.3 → 2,650
+        self.assertEqual(ph.floor10(20_160 * 0.1314), 2_640)
+        self.assertEqual(ph.floor10(20_170 * 0.1314), 2_650)
+        # 2027년 12개월 전 기간 반올림 비율, 2026년 1~10월은 종전 비율 유지
+        self.assertEqual(ph.load_rates(2026)["health"]["ltc_rounded_from_month"], 11)
+        self.assertEqual(ph.load_rates(2027)["health"]["ltc_rounded_from_month"], 1)
 
     def test_property_points_boundaries(self):
         self.assertEqual(ph.property_points(0), (0, 0))

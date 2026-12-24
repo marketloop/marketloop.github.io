@@ -102,7 +102,7 @@ function renderPension(){
 
   html += sec('기준·출처', detailsK('p-src', '기준 상태와 공식 출처 보기',
     '<p class="lead">' + esc((R.pension && R.pension.source_note) || '소득세법 제59조의3(2026-07-01 시행).') + '</p>'
-    + (year === 2027 ? App.statusPills(R, 'pension') + '<p class="lead">2027년 연금계좌 세액공제는 변경이 확정되지 않아 2026년 기준을 유지한다는 가정으로 계산합니다.</p>' : '')
+    + (year === 2027 ? App.statusPills(R, 'pension') + '<p class="lead">청년 요건 등 대통령령이 공포되면 청년 퇴직연금 15% 특례와 ISA 전환 한도 변경을 반영할 예정입니다.</p>' : '')
     + '<h4>공식 출처</h4>' + sourcesList(R.sources), prevOpen['p-src']));
 
   out.innerHTML = html;

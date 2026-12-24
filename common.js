@@ -253,7 +253,7 @@ function yearRates(year){
   var y = year || getYear();
   return App.rates[y] || App.rates[2026] || null;
 }
-var STATUS_LABEL = {confirmed: '확정', decided: '의결(시행령 확인 필요)', unconfirmed: '미확정(현행 기준 가정)'};
+var STATUS_LABEL = {confirmed: '확정', decided: '의결·공포(시행령 확인 필요)', partial: '일부 확정(시행령 대기)', unconfirmed: '미확정(현행 기준 가정)'};
 var STATUS_TONE = {confirmed: 'ok', decided: 'warn', unconfirmed: 'warn'};
 function statusPills(rates, section, keys){
   var sec = rates && rates[section];
@@ -552,19 +552,19 @@ function updateYearUI(){
   if (box && r){
     var html = '';
     if (year === 2027){
-      html += '<div class="alertbox">2027년 기준: 확정된 항목(건강보험료율 7.19%·부과점수당 211.5원 동결, 장기요양 0.9994%)과 미확정 항목(상·하한 고시, 재산등급 점수표, 피부양자·연금·취득세 기준 등)이 섞여 있습니다. 미확정 항목은 2026년 기준을 유지한다는 가정으로 계산합니다.</div>';
+      html += '<div class="alertbox">2027년 기준: 확정된 항목(건강보험료율 7.19%·부과점수당 211.5원 동결, 연금계좌 세액공제 기본 한도·공제율)과 의결·시행령 대기 항목(장기요양 0.9994%, 청년 퇴직연금 특례), 미확정 항목(상·하한 고시, 재산등급 점수표, 피부양자·취득세 기준 등)이 섞여 있습니다. 미확정 항목은 2026년 기준을 유지한다는 가정으로 계산합니다.</div>';
       html += '<div class="status-pills">'
         + badge('건강보험료율 7.19% · 확정', 'ok')
         + badge('부과점수당 211.5원 · 확정', 'ok')
-        + badge('장기요양 0.9994% (13.90%) · 의결', 'warn')
+        + badge('장기요양 0.9994% (13.90%) · 12/22 국무회의 의결, 공포 전', 'warn')
         + badge('상·하한 20,160원 / 4,591,740원 · 미확정(2026 기준)', 'warn')
-        + badge('피부양자·연금·취득세 기준 · 미확정(현행 유지 가정)', 'warn')
+        + badge('피부양자·취득세 기준 · 미확정(현행 유지 가정)', 'warn')
         + '</div>';
     } else {
       html += '<div class="status-pills">'
         + badge('2026년 기준 · 공식 고시·법령 확정', 'ok')
         + badge('건강보험료율 7.19%', 'accent')
-        + badge('장기요양 0.9448% → 건강보험료의 13.14%', 'accent')
+        + badge('장기요양 0.9448% → 13.14% (11월분부터 반올림)', 'accent')
         + badge('부과점수당 211.5원', 'accent')
         + badge('상·하한 20,160원 / 4,591,740원', 'accent')
         + '</div>';

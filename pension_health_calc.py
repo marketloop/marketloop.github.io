@@ -18,8 +18,10 @@
        --property-tax-base 4억 --etf-yield 12 --taxable-ratio 100
 
 기준 데이터는 같은 폴더의 rates-2026.json / rates-2027.json 에서 읽습니다(--year 2026|2027).
-2026년 기준(기준일 2026-12-21)
-- 건강보험료율 7.19%, 장기요양보험료율 0.9448%(장기요양보험료 = 건강보험료 × 0.9448% ÷ 7.19%),
+2026년 기준(기준일 2026-12-25)
+- 건강보험료율 7.19%, 장기요양보험료율 0.9448%(장기요양보험료 = 건강보험료 × 13.14%,
+  0.9448% ÷ 7.19%를 소수점 이하 다섯째자리에서 반올림한 비율. 노인장기요양보험법 제9조제1항·부칙 제3조에 따라
+  2026년 11월분부터 적용하고, 2026년 1~10월분은 반올림 전 비율 0.9448% ÷ 7.19% 사용),
   재산보험료부과점수당 금액 211.5원, 지역가입자 월 보험료 하한 20,160원 / 상한 4,591,740원
 - 보험료는 건강보험료·장기요양보험료 각각 10원 미만 절사
 - 피부양자: 소득 합계 연 2,000만원 이하, 재산세 과세표준 5.4억원 이하
@@ -30,7 +32,7 @@
 - 금융소득 1,000만원 초과 시 전액 합산(이하 미합산, 시행규칙 제44조① 단서)
 - 연금계좌 세액공제: 연금저축 600만원, 연금저축+IRP 합산 900만원,
   공제율 16.5%(총급여 5,500만원 이하) / 13.2%(초과) — 지방소득세 포함
-- ISA 만기 전환 추가 공제: 전환금액의 10%, 최대 300만원
+- ISA 만기 전환 추가 공제: 전환금액의 10%, 최대 300만원 (2026년 기준. 2027년 개정은 시행령·경과규정 확인 전까지 미반영)
 
 주의: 간이 계산용 참고 자료이며 실제 자격·보험료·세액은 국민건강보험공단·
 국세청·세무 전문가 확인이 필요합니다.
@@ -274,7 +276,8 @@ def calc_regional_premium(assessed_annual: float, property_tax_base: float, rate
     assessed = float(assessed_annual or 0)
     income_monthly = assessed / 12.0
     health_rate = H["health_rate_pct"] / 100.0
-    ltc_rate_over_health = H["ltc_rate_pct"] / H["health_rate_pct"]
+    ltc_raw_ratio = H["ltc_rate_pct"] / H["health_rate_pct"]
+    ltc_ratio_units = int(round(H["ltc_ratio_pct"] * 100))  # 13.14% -> 1314, 13.90% -> 1390
     min_premium = H["min_premium"]
     max_premium = H["max_premium"]
     floor_monthly = H["income_floor_monthly"]
@@ -294,9 +297,19 @@ def calc_regional_premium(assessed_annual: float, property_tax_base: float, rate
     property_premium = points * point_value
     health_raw = income_premium + property_premium
     health_premium = floor10(min(max(health_raw, min_premium), max_premium), unit)
-    # 장기요양보험료 = 건강보험료 × 장기요양보험료율 ÷ 건강보험료율 (연도별 JSON의 공식 보험료율 사용) → 10원 미만 절사
-    ltc_premium = floor10(health_premium * ltc_rate_over_health, unit)
+    # 노인장기요양보험법 제9조제1항: 장기요양보험료 = 건강보험료 × (장기요양보험료율 ÷ 건강보험료율,
+    # 소수점 이하 다섯째자리에서 반올림) → 10원 미만 절사 (정수 연산: floor(건보료 × 비율정수 ÷ 100000) × 10)
+    # 부칙 제3조(2026년 11월분부터 적용): 그 전 월분은 반올림 전 비율(장기요양보험료율 ÷ 건강보험료율) 사용
+    ltc_premium = (health_premium * ltc_ratio_units // 100000) * 10
+    ltc_prior_months = max(0, min(11, int(H.get("ltc_rounded_from_month", 1)) - 1))
+    ltc_premium_prior = floor10(health_premium * H["ltc_rate_pct"] / H["health_rate_pct"], unit) if ltc_prior_months > 0 else None
+    if ltc_prior_months > 0:
+        ltc_annual_actual = ltc_premium_prior * ltc_prior_months + ltc_premium * (12 - ltc_prior_months)
+    else:
+        ltc_annual_actual = ltc_premium * 12
     total_month = health_premium + ltc_premium
+    total_year = total_month * 12.0
+    total_year_actual = health_premium * 12 + ltc_annual_actual
 
     return {
         "assessed_income_annual": assessed,
@@ -313,11 +326,17 @@ def calc_regional_premium(assessed_annual: float, property_tax_base: float, rate
         "health_premium": health_premium,
         "ltc_rate_pct": H["ltc_rate_pct"],
         "ltc_ratio_pct": H["ltc_ratio_pct"],
-        "ltc_effective_ratio_pct": ltc_rate_over_health * 100.0,
+        "ltc_applied_ratio_pct": H["ltc_ratio_pct"],
+        "ltc_raw_ratio_pct": ltc_raw_ratio * 100.0,
+        "ltc_effective_ratio_pct": H["ltc_ratio_pct"],
         "health_rate_pct": H["health_rate_pct"],
         "ltc_premium": ltc_premium,
+        "ltc_premium_prior": ltc_premium_prior,
+        "ltc_prior_months": ltc_prior_months,
+        "ltc_annual_actual": ltc_annual_actual,
         "total_month": total_month,
-        "total_year": total_month * 12.0,
+        "total_year": total_year,
+        "total_year_actual": total_year_actual,
         "min_premium": min_premium,
         "max_premium": max_premium,
         "rounding_unit": unit,
@@ -1022,10 +1041,13 @@ def run_health(args) -> int:
         ["⑤ 재산등급·점수", f"{rp['property_grade']}등급 / {rp['property_points']}점", f"점수 × {rates['health']['point_value']}원"],
         ["⑥ 재산분 보험료", fmt_num(rp["property_premium"]) + "원", "⑤ × 점수당 금액"],
         ["⑦ 건강보험료 (③+⑥)", fmt_num(rp["health_premium"]) + "원", f"합계 {rp['health_raw']:,.1f}원 → 10원 미만 절사 · 하한 {fmt_num(rp['min_premium'])}원 / 상한 {fmt_num(rp['max_premium'])}원"],
-        ["⑧ 장기요양보험료", fmt_num(rp["ltc_premium"]) + "원", f"⑦ × 장기요양보험료율 {rp['ltc_rate_pct']}% ÷ 건강보험료율 {rates['health']['health_rate_pct']}% (약 {rp['ltc_effective_ratio_pct']:.4f}%) → 10원 미만 절사"],
+        ["⑧ 장기요양보험료", fmt_num(rp["ltc_premium"]) + "원", f"⑦ × {rp['ltc_applied_ratio_pct']:.2f}% (장기요양보험료율 {rp['ltc_rate_pct']}% ÷ 건강보험료율 {rates['health']['health_rate_pct']}%의 비율을 소수점 이하 다섯째자리에서 반올림" + (f", {rates.get('year', 2026)}년 {rp['ltc_prior_months'] + 1}월분부터 적용·반올림 전 비율 약 {rp['ltc_raw_ratio_pct']:.4f}%" if rp['ltc_prior_months'] > 0 else "") + ") → 10원 미만 절사"],
         ["⑨ 월 합계 (⑦+⑧)", fmt_num(rp["total_month"]) + "원", fmt_eok(rp["total_month"])],
-        ["⑩ 연간 합계 (⑨ × 12)", fmt_num(rp["total_year"]) + "원", f"약 {fmt_eok(rp['total_year'])}"],
+        ["⑩ 연간 합계 (⑨ × 12 단순 환산)", fmt_num(rp["total_year"]) + "원", f"약 {fmt_eok(rp['total_year'])}" + (" · 현행 월 보험료 기준 단순 환산(1~10월분은 종전 비율)" if rp['ltc_prior_months'] > 0 else "")],
     ]
+    if rp["ltc_prior_months"] > 0 and rp["ltc_premium_prior"] is not None:
+        prem_rows.append(["⑪ 연간 실제 납부 예상 (1~10월 종전 비율)", fmt_num(rp["total_year_actual"]) + "원",
+                          f"건강보험료 월 {fmt_num(rp['health_premium'])}원 × 12 + 장기요양 1~10월 월 {fmt_num(rp['ltc_premium_prior'])}원 × {rp['ltc_prior_months']} + 11~12월 월 {fmt_num(rp['ltc_premium'])}원 × {12 - rp['ltc_prior_months']} (월 보험료 일정 가정)"])
     print(render_table(["구분", "금액", "산식·비고"], prem_rows, ["left", "right", "left"]))
     print()
     if res["eligible"]:
@@ -1039,7 +1061,8 @@ def run_health(args) -> int:
     print("    따라 달라질 수 있습니다. 경계값은 --include-financial-under-10m 로 보수적 계산 후 공단에 확인하세요.")
     print("  · 공적연금은 피부양자 소득 판정에 100% 반영되지만, 지역보험료 소득월액에서는 50%만 반영됩니다.")
     print("  · 건강보험료·장기요양보험료는 각각 10원 미만 절사하며, 장기요양보험료는")
-    print("    건강보험료 × 장기요양보험료율 0.9448% ÷ 건강보험료율 7.19%로 계산합니다(반올림 비율 13.14%).")
+    print("    건강보험료 × 13.14%(= 0.9448% ÷ 7.19%를 소수점 이하 다섯째자리에서 반올림, 2026년 11월분부터 적용)로 계산합니다.")
+    print("    2026년 1~10월분은 반올림 전 비율(0.9448% ÷ 7.19% ≈ 13.1405%)을 적용하므로 월 10원 차이가 날 수 있습니다.")
     print("  · 사적연금(연금저축·IRP) 수령액과 ISA 운용수익은 현행 실무상 미반영(제도 변경 논의 있음)입니다.")
     print("  · 전월세 평가액, 주택금융부채 공제, 경감·감액은 반영하지 않은 간이 계산입니다.")
     print("  · 실제 자격과 보험료는 국민건강보험공단(1577-1000)에서 확인하세요.")
@@ -1084,7 +1107,7 @@ def run_couple(args) -> int:
     print(f"  ▶ 판정: {res['deal']}")
     ap = res["actual_premium"]
     print(f"  보험료 기준: {res['premium_basis']}")
-    print(f"  · 월 건강보험료 {fmt_num(ap['health_premium'])}원 / 장기요양보험료 {fmt_num(ap['ltc_premium'])}원 / 월 합계 {fmt_num(ap['total_month'])}원 / 연간 {fmt_num(ap['total_year'])}원")
+    print(f"  · 월 건강보험료 {fmt_num(ap['health_premium'])}원 / 장기요양보험료 {fmt_num(ap['ltc_premium'])}원 / 월 합계 {fmt_num(ap['total_month'])}원 / 연간(현행 월×12 단순 환산) {fmt_num(ap['total_year'])}원" + (f" / 실제 12개월 납부 예상 {fmt_num(ap['total_year_actual'])}원(1~10월 종전 비율)" if ap.get('ltc_prior_months', 0) > 0 else ""))
     print()
     print("주의: 실제 자격·보험료는 국민건강보험공단(1577-1000)에서 확인하세요.")
     return 0

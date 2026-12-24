@@ -184,9 +184,14 @@ class TestWebParity(unittest.TestCase):
                     else:
                         self.assertAlmostEqual(fl_js[k], fl_py[pk], places=4)
                 p_js, p_py = js["premium"], py["regional_premium"]
-                for k in ("income_premium", "property_premium", "health_premium", "ltc_premium", "total_month", "total_year"):
+                for k in ("income_premium", "property_premium", "health_premium", "ltc_premium", "total_month", "total_year", "total_year_actual", "ltc_annual_actual", "ltc_prior_months"):
                     self.assertAlmostEqual(p_js[self._camel(k)], p_py[k], places=4)
+                if p_py["ltc_premium_prior"] is None:
+                    self.assertIsNone(p_js["ltcPremiumPrior"])
+                else:
+                    self.assertEqual(p_js["ltcPremiumPrior"], p_py["ltc_premium_prior"])
                 self.assertAlmostEqual(p_js["ltcEffectiveRatioPct"], p_py["ltc_effective_ratio_pct"], places=10)
+                self.assertAlmostEqual(p_js["ltcRawRatioPct"], p_py["ltc_raw_ratio_pct"], places=10)
 
     @staticmethod
     def _camel(s):
@@ -464,14 +469,29 @@ class TestWebParity(unittest.TestCase):
         for bad in ("NaN", "undefined", "Infinity"):
             self.assertNotIn(bad, html)
 
-        # ── 장기요양보험료: 공식 보험료율 ÷ (0.9448% ÷ 7.19%) → 94,480 (13.14% 적용 시 94,470) ──
+        # ── 장기요양보험료: 법정 반올림 비율 13.14% (0.9448% ÷ 7.19%) → 94,470 (1~10월 종전 비율 94,480) ──
+        self.setv("h-year", "2026")
         self.setv("h-fin", "12000만원"); self.setv("h-public", "0"); self.setv("h-property", "0")
+        self.setv("h-business", "0"); self.setc("h-registered", False)
         html = self.render("health", "h-result")
         plain = html.replace(",", "")
         self.assertIn("719000", plain)
-        self.assertIn("94480", plain)
-        self.assertNotIn("94470", plain)
-        self.assertIn("0.9448% ÷ 7.19%", html)
+        self.assertIn("94470", plain)
+        self.assertIn("94480", plain)  # 2026년 1~10월 종전 비율(실제 12개월 납부 예상 안내)
+        self.assertIn("13.14%", html)
+        self.assertIn("0.9448%", html)
+        self.assertIn("7.19%", html)
+        self.assertIn("2026년 11월분부터", html)
+        self.assertIn("9761640", plain)  # 연간 합계 (월×12 단순 환산)
+        self.assertIn("9761740", plain)  # 2026년 실제 12개월 납부 예상
+        # 2027년: 13.90% (0.9994% ÷ 7.19%) → 719,000 × 0.1390 = 99,940
+        self.setv("h-year", "2027")
+        html27 = self.render("health", "h-result")
+        plain27 = html27.replace(",", "")
+        self.assertIn("99940", plain27)
+        self.assertIn("13.90%", html27)
+        self.assertNotIn("실제 12개월", html27)  # 2027년은 전 기간 반올림 비율
+        self.setv("h-year", "2026")
         self.assertEqual(self.js("__errors"), [])
 
 

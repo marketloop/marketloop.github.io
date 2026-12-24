@@ -67,10 +67,17 @@ function calcRegionalPremium(assessedAnnual, property, H){
   var healthRaw = incomePremium + propertyPremium;
   var healthCapped = Math.min(Math.max(healthRaw, H.min_premium), H.max_premium);
   var healthPremium = floor10(healthCapped);
-  // 장기요양보험료 = 건강보험료 × 장기요양보험료율 ÷ 건강보험료율 (연도별 JSON의 공식 보험료율 사용) → 10원 미만 절사
-  var ltcRateOverHealth = H.ltc_rate_pct / H.health_rate_pct;
-  var ltcPremium = floor10(healthPremium * ltcRateOverHealth);
+  // 노인장기요양보험법 제9조제1항: 장기요양보험료 = 건강보험료 × (장기요양보험료율 ÷ 건강보험료율, 소수점 이하 다섯째자리에서 반올림) → 10원 미만 절사
+  // 부칙 제3조(2026년 11월분부터 적용): 그 전 월분은 반올림 전 비율(장기요양보험료율 ÷ 건강보험료율)을 사용
+  var ltcRawRatioPct = H.ltc_rate_pct / H.health_rate_pct * 100;
+  var ltcRatioUnits = Math.round(H.ltc_ratio_pct * 100); // 13.14% → 1314 (소수 넷째자리 반올림 비율)
+  var ltcPremium = Math.floor(healthPremium * ltcRatioUnits / 100000) * 10;
+  var ltcPriorMonths = Math.max(0, Math.min(11, (H.ltc_rounded_from_month || 1) - 1));
+  var ltcPremiumPrior = ltcPriorMonths > 0 ? floor10(healthPremium * H.ltc_rate_pct / H.health_rate_pct) : null;
+  var ltcAnnualActual = ltcPriorMonths > 0 ? (ltcPremiumPrior * ltcPriorMonths + ltcPremium * (12 - ltcPriorMonths)) : ltcPremium * 12;
   var totalMonth = healthPremium + ltcPremium;
+  var totalYear = totalMonth * 12;
+  var totalYearActual = healthPremium * 12 + ltcAnnualActual;
   return {
     assessedIncomeAnnual: assessed,
     incomeMonthly: incomeMonthly,
@@ -85,12 +92,18 @@ function calcRegionalPremium(assessedAnnual, property, H){
     healthRaw: healthRaw,
     healthPremium: healthPremium,
     ltcRatioPct: H.ltc_ratio_pct,
-    ltcEffectiveRatioPct: ltcRateOverHealth * 100,
+    ltcAppliedRatioPct: H.ltc_ratio_pct,
+    ltcRawRatioPct: ltcRawRatioPct,
+    ltcEffectiveRatioPct: H.ltc_ratio_pct,
     ltcRatePct: H.ltc_rate_pct,
     healthRatePct: H.health_rate_pct,
     ltcPremium: ltcPremium,
+    ltcPremiumPrior: ltcPremiumPrior,
+    ltcPriorMonths: ltcPriorMonths,
+    ltcAnnualActual: ltcAnnualActual,
     totalMonth: totalMonth,
-    totalYear: totalMonth * 12,
+    totalYear: totalYear,
+    totalYearActual: totalYearActual,
     minPremium: H.min_premium,
     maxPremium: H.max_premium,
     roundingUnit: H.rounding_unit || 10
@@ -613,19 +626,22 @@ function premiumTable(p){
     ['⑤ 재산등급·점수', p.propertyGrade + '등급 / ' + p.propertyPoints + '점', '시행령 별표 4 · 점수 × ' + pointValue + '원'],
     ['⑥ 재산분 보험료', fmtNum(p.propertyPremium) + '원', '⑤ × ' + pointValue + '원'],
     ['⑦ 건강보험료 (③+⑥)', fmtNum(p.healthPremium) + '원', '합계 ' + fmtNum(p.healthRaw, 1) + '원 → 10원 미만 절사 · 하한 ' + fmtNum(p.minPremium) + '원 / 상한 ' + fmtNum(p.maxPremium) + '원'],
-    ['⑧ 장기요양보험료', fmtNum(p.ltcPremium) + '원', '⑦ × 장기요양보험료율 ' + p.ltcRatePct + '% ÷ 건강보험료율 ' + p.healthRatePct + '% (약 ' + fmtNum(p.ltcEffectiveRatioPct, 4) + '%) → 10원 미만 절사'],
+    ['⑧ 장기요양보험료', fmtNum(p.ltcPremium) + '원', '⑦ × ' + fmtNum(p.ltcAppliedRatioPct, 2) + '% (장기요양보험료율 ' + p.ltcRatePct + '% ÷ 건강보험료율 ' + p.healthRatePct + '%의 비율을 소수점 이하 다섯째자리에서 반올림' + (p.ltcPriorMonths > 0 ? ', 2026년 11월분부터 적용·반올림 전 비율 약 ' + fmtNum(p.ltcRawRatioPct, 4) + '%' : '') + ') → 10원 미만 절사'],
     ['⑨ 월 합계 (⑦+⑧)', fmtNum(p.totalMonth) + '원', fmtKorWon(p.totalMonth)],
-    ['⑩ 연간 합계 (⑨×12)', fmtNum(p.totalYear) + '원', fmtWonBoth(p.totalYear)]
+    ['⑩ 연간 합계 (⑨×12 단순 환산)', fmtNum(p.totalYear) + '원', fmtWonBoth(p.totalYear) + (p.ltcPriorMonths > 0 ? ' · 현행 월 보험료 기준 단순 환산(1~10월분은 종전 비율)' : '')]
   ];
+  if (p.ltcPriorMonths > 0 && p.ltcPremiumPrior !== null){
+    rows.push(['⑪ 연간 실제 납부 예상 (1~10월 종전 비율)', fmtNum(p.totalYearActual) + '원', '건강보험료 월 ' + fmtNum(p.healthPremium) + '원 × 12 + 장기요양 1~10월 월 ' + fmtNum(p.ltcPremiumPrior) + '원 × ' + p.ltcPriorMonths + ' + 11~12월 월 ' + fmtNum(p.ltcPremium) + '원 × ' + (12 - p.ltcPriorMonths) + ' (월 보험료 일정 가정)']);
+  }
   return table(['구분', '금액', '산식·비고'], rows);
 }
 
 function premiumKPIs(p, eligible){
   return kpis([
     { label: '월 건강보험료', value: fmtWon(p.healthPremium), sub: '소득분 ' + fmtNum(p.incomePremium) + ' + 재산분 ' + fmtNum(p.propertyPremium) },
-    { label: '월 장기요양보험료', value: fmtWon(p.ltcPremium), sub: '건강보험료 × ' + p.ltcRatePct + '% ÷ ' + p.healthRatePct + '% (10원 미만 절사)' },
+    { label: '월 장기요양보험료', value: fmtWon(p.ltcPremium), sub: '건강보험료 × ' + fmtNum(p.ltcAppliedRatioPct, 2) + '% (10원 미만 절사)' },
     { label: '월 합계 (건강+장기요양)', value: fmtWon(p.totalMonth), sub: fmtKorWon(p.totalMonth), tone: eligible ? '' : 'bad' },
-    { label: '연간 부담 (월 × 12)', value: fmtEok(p.totalYear), sub: fmtWonBoth(p.totalYear) }
+    { label: '연간 부담 (현행 월 × 12)', value: fmtEok(p.totalYear), sub: p.ltcPriorMonths > 0 ? '실제 12개월 약 ' + fmtNum(p.totalYearActual) + '원 (1~10월 종전 비율)' : fmtWonBoth(p.totalYear) }
   ]);
 }
 
@@ -689,7 +705,7 @@ function renderHealth(){
           '소득월액 ' + fmtNum(R.health.income_floor_monthly) + '원 이하이면 소득분은 하한 ' + fmtNum(R.health.min_premium) + '원, 그 외에는 소득월액 × ' + R.health.health_rate_pct + '%',
           '재산분 = (재산세 과세표준 − 1억원)의 등급별 점수 × ' + R.health.point_value + '원 · 자동차 보험료는 2024년 2월분부터 폐지되어 미포함',
           '건강보험료 합계에서 10원 미만 절사 후 월 하한 ' + fmtNum(R.health.min_premium) + '원·상한 ' + fmtNum(R.health.max_premium) + '원 적용',
-          '장기요양보험료 = 건강보험료 × 장기요양보험료율 ' + R.health.ltc_rate_pct + '% ÷ 건강보험료율 ' + R.health.health_rate_pct + '% (약 ' + fmtNum(R.health.ltc_rate_pct / R.health.health_rate_pct * 100, 4) + '%) → 10원 미만 절사'
+          '장기요양보험료 = 건강보험료 × ' + fmtNum(R.health.ltc_ratio_pct, 2) + '% (장기요양보험료율 ' + R.health.ltc_rate_pct + '% ÷ 건강보험료율 ' + R.health.health_rate_pct + '%의 비율을 소수점 이하 다섯째자리에서 반올림' + (R.health.ltc_rounded_from_month > 1 ? ', ' + year + '년 ' + R.health.ltc_rounded_from_month + '월분부터' : '') + ') → 10원 미만 절사'
         ]), prevOpen['h-calc']));
 
   // 출처·기준 details
@@ -898,7 +914,7 @@ function renderReverse(){
             '배당소득세는 (기존 금융소득 + 신규 ETF 분배금 × 과세 대상 분배금 비율) × 입력 세율로 계산했습니다. 분배금 세율은 배당소득 원천징수세율(일반계좌 15.4%)을 기본값으로 하며, ISA·연금계좌 등은 세율을 조정해 입력하세요.',
             '과세 대상 분배금 비율 0%이면 신규 ETF 분배금은 금융소득·배당소득세 대상에서 제외되어 추가 투자 금액 제한이 없습니다.',
             'ETF 평가금액에는 가격 성장·환율·수수료를 반영하지 않았고, 분배율은 연간 세전 분배금 ÷ 평가금액입니다.',
-            '건보료는 ' + year + '년 지역가입자 기준(' + R.health.health_rate_pct + '%·재산점수·장기요양 ' + R.health.ltc_rate_pct + '% ÷ ' + R.health.health_rate_pct + '% 포함)이며, 경감·감액·전월세 평가액·주택금융부채 공제는 미반영입니다.'
+            '건보료는 ' + year + '년 지역가입자 기준(' + R.health.health_rate_pct + '%·재산점수·장기요양 ' + fmtNum(R.health.ltc_ratio_pct, 2) + '%(장기요양보험료율 ÷ 건강보험료율 비율을 소수점 이하 다섯째자리에서 반올림' + (R.health.ltc_rounded_from_month > 1 ? ', ' + year + '년 ' + R.health.ltc_rounded_from_month + '월분부터' : '') + ') 포함)이며, 경감·감액·전월세 평가액·주택금융부채 공제는 미반영입니다.'
           ])
         + '<h4>공식 출처</h4>' + sourcesList(R.sources)
         + (year === 2027 ? App.statusPills(R, 'health') + App.statusPills(R, 'dependent') : ''),
