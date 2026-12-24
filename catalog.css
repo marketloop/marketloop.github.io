@@ -9,8 +9,12 @@ html:not(.tool-view) .legacy,.tool-view .finder,.embed .next-tools,
 .finder h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em;margin:24px 0 18px}
 .finder input{width:100%;padding:15px 18px;border:2px solid #6199cf;border-radius:16px;background:white;font-size:18px;color:#183457}
 .finder input::placeholder{color:#536982}
-.finder .reset{background:white;border:1px solid #abc7e2;border-radius:12px;padding:10px 16px;color:#194f89;cursor:pointer;min-height:46px}
+.finder{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+.finder > :is(.topline,h1,input,.topics,.choices){grid-column:1/-1;min-width:0}
+.finder [role=status]{grid-column:1;align-self:center;margin:16px 0 0;font-weight:600}
+.finder .reset{grid-column:2;align-self:center;justify-self:end;margin:16px 0 0;white-space:nowrap;font:inherit;font-weight:600;background:white;border:1px solid #abc7e2;border-radius:12px;padding:10px 16px;color:#194f89;cursor:pointer;min-height:46px}
 .finder [role=status]:empty{margin:0}
+.finder .reset:hover{background:#eaf3ff;border-color:#6199cf}
 .finder .topics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0}
 .finder .topics a{position:relative;padding:20px;border-radius:22px;background:var(--tint);box-shadow:0 4px 14px #203d6809;border:1px solid #17376210;color:#163653}
 .topics img{display:block;width:84px;height:76px;margin-bottom:10px}
