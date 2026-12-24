@@ -171,3 +171,65 @@ details.more .more-body{margin-top:10px}
 .couple-card h4{margin:0 0 10px; font-size:16px; font-weight:800; color:var(--text)}
 footer{padding:36px 0 48px; color:var(--faint); font-size:13px; text-align:center; line-height:1.7}
 .visually-hidden{position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0}
+
+/* Shared palette and controls for both calculator engines and their guides. */
+:root {
+  --bg:#f2f7ff; --fill:#f5f8fe; --line:#d7e3f3; --text:#142c50;
+  --accent:#2059dc; --accent-soft:#e3edff; --muted:#425873; --faint:#526581;
+  --peach:#ffe9d4; --copper:#8c3916; --mint:#d9f5eb; --pine:#075d50;
+  --lilac:#f0ebff; --radius:20px; --shadow:0 5px 18px #204e9310;
+  --art:url("piggy.svg");
+}
+@media (prefers-color-scheme:dark) {
+  :root {
+    --bg:#101c30; --fill:#1d3049; --line:#394f68; --text:#f2f7ff;
+    --card:#17263c; --accent:#99bbff; --accent-soft:#243d65;
+    --muted:#d0dcef; --faint:#b3c5db; --peach:#492f27; --copper:#ffd0aa;
+    --mint:#143f3a; --pine:#98f1d9; --lilac:#332f52;
+  }
+}
+body {font-size:17px; overflow-wrap:anywhere}
+:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+.hero h1,.guide h1,.panel-head h2 {letter-spacing:-.035em;line-height:1.4}
+.hero p,.panel-head p,.field > span:first-child,.field-head label,.k-label,.hr-label {font-size:16px}
+.hero .brand {background:var(--mint);color:var(--pine);font-size:15px}
+.hero a[href="calculators.html"] {display:inline-block;padding:9px 15px;border-radius:15px;background:var(--accent-soft);text-decoration:none}
+.tab,.subtab,.chip,nav a {font-size:16px;min-height:48px}
+.chip,.subtab[aria-selected=true] {background:var(--mint);color:var(--pine)}
+.field input[type=text],.field input[type=number],.field select {
+  min-height:54px; min-width:0; border-radius:14px; font-size:18px;
+  font-variant-numeric:tabular-nums;
+}
+.field small,.k-sub,.hr-sub,.note {font-size:15px}
+.panel-head,.hero:has(.brand) h1,main.wrap:has(#answers) h2 {
+  position:relative;padding:18px 100px 18px 18px;background:var(--peach);
+  color:var(--copper);margin:12px 0 18px;border-radius:var(--radius);min-height:96px;
+}
+#panel-health {--art:url("protection.svg")}
+#panel-stock {--art:url("growth.svg")}
+#panel-dsr {--art:url("home-loan.svg")}
+main.wrap:has(#answers) {--art:url("savings.svg")}
+.panel-head::after,.hero:has(.brand) h1::after,main.wrap:has(#answers) h2::after {
+  content:"";position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  width:80px;height:78px;background:var(--art) center/contain no-repeat;
+}
+.panel-head p {margin-bottom:0}
+.hero-result:not(.ok,.warn,.bad) {background:var(--peach);color:var(--copper);border-color:transparent}
+.kpi:not(.ok,.warn,.bad) {background:var(--mint);color:var(--pine);border-color:transparent}
+.kpi:not(.ok,.warn,.bad) :is(.k-label,.k-sub),.hero-result:not(.ok,.warn,.bad) :is(.hr-label,.hr-sub) {color:inherit}
+main #answers {background:var(--mint);color:var(--pine);border-radius:16px}
+main #answers .pair:first-child {color:var(--pine);font-weight:800}
+main #answers .pair {border-color:currentColor;border-color:color-mix(in srgb,currentColor 15%,transparent)}
+main:has(#answers) #detail {background:var(--accent-soft);padding:14px;border-radius:14px}
+main:has(#answers) #detail + button {background:var(--accent);color:var(--on-accent);border-radius:14px;min-height:52px}
+@media(max-width:540px) {
+  .wrap {padding-inline:14px}
+  .hero h1 {font-size:25px}
+  .card {padding:16px}
+  .tabs {padding-inline:14px}
+  .panel-head {padding:16px}
+  .panel-head h2 {padding-right:78px;min-height:62px;font-size:21px}
+  .panel-head::after {width:66px;top:44px}
+  .kpis,.kpis.k2 {grid-template-columns:minmax(0,1fr)}
+  .embed .card {padding:14px}
+}

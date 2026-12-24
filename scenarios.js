@@ -5,18 +5,21 @@ const monthly = annual => Math.expm1(Math.log1p(annual / 100) / 12);
 const reached = (x, goal) => x >= goal * (1 - 1e-12);
 
 const models = {
-  crossover({capital, income, salary, saving, reinvest, raise, growth}) {
+  crossover({capital, income, salary, saving, reinvest, raise, growth}, history) {
     // Constant net yield. Contributions and reinvestment earn income next month.
     const rate = income / capital;
     const priceRate = monthly(growth);
     const wageRate = monthly(raise);
+    let first;
     for (let month = 0; month <= horizon; month++) {
       const payout = capital * rate;
-      if (reached(payout, salary)) return {month, payout, salary, capital};
+      if (history) history.push([payout,salary]);
+      if (!first && reached(payout, salary)) first = {month, payout, salary, capital};
+      if (first && (!history || month >= Math.max(12,Math.ceil(first.month*1.2/12)*12))) break;
       capital = capital * (1 + priceRate) + saving + payout * reinvest / 100;
       salary *= 1 + wageRate;
     }
-    return {month:null};
+    return first || {month:null};
   },
 
   forex({principal, buy, now, change}) {
@@ -98,10 +101,55 @@ if (typeof document !== 'undefined') {
     target:x => [['목표 최초 달성',time(x.month)],['희망 기간 말 예상액',money(x.projected)],
       ['필요 월 납입액',money(x.required)],['매월 추가 필요액',money(x.additional)]]
   };
+  // Use the same projection as the result, extending the curve past the intersection.
+  const visual = document.querySelector('#visual');
+  const conditions = document.querySelector('#conditions');
+  function plot(data, answer, history) {
+    const end = answer.month === null ? 240 :
+      Math.min(horizon,Math.max(12,Math.ceil(answer.month*1.2/12)*12));
+    const series = history.slice(0,end+1);
+    const top = Math.max(...series.flat());
+    const x = i => 6 + 328*i/end;
+    const y = value => 135 - 125*value/top;
+    const line = j => series.map((pair,i)=>
+      (i?'L':'M')+x(i).toFixed(2)+' '+y(pair[j]).toFixed(2)).join(' ');
+    const el = id => document.getElementById(id);
+    const ratio = 100*data.income/data.salary;
+    el('fraction').textContent = pct(ratio);
+    visual.querySelector('progress').value = Math.min(100,ratio);
+    el('income-now').textContent = '분배금 '+money(data.income);
+    el('pay-now').textContent = '월급 '+money(data.salary);
+    el('range').textContent = time(end);
+    el('income-line').setAttribute('d',line(0));
+    el('salary-line').setAttribute('d',line(1));
+    el('area').setAttribute('d',line(0)+' L334 135 H6 Z');
+    const dot = el('cross-point');
+    dot.style.display = answer.month === null ? 'none' : '';
+    if (answer.month !== null) {
+      dot.setAttribute('cx',x(answer.month));
+      dot.setAttribute('cy',y(answer.payout));
+    }
+    const caption = answer.month === null ? '100년 이내에 도달하지 않아 처음 20년만 표시합니다.' :
+      '도달 시 월 분배금 '+money(answer.payout)+' · 월급 '+money(answer.salary)+' · 투자자산 '+money(answer.capital);
+    el('at-cross').textContent = caption;
+    visual.querySelector('svg').setAttribute('aria-label',time(answer.month)+' · '+caption);
+    visual.hidden = false;
+  }
+  if (conditions) {
+    document.getElementById('edit').addEventListener('click',()=>{
+      conditions.open = true;
+      form.querySelector('input').focus({preventScroll:true});
+      conditions.scrollIntoView({block:'start'});
+    });
+  }
   function render() {
+    if (visual) visual.hidden = true;
     try {
       const data = Object.fromEntries([...form.querySelectorAll('input')].map(i=>[i.id,i.valueAsNumber]));
-      const lines = rows[key](models[key](data));
+      const history = visual ? [] : undefined;
+      const answer = models[key](data,history);
+      const lines = rows[key](answer);
+      if (visual) plot(data,answer,history);
       result.replaceChildren(...lines.map(([label,value])=>{
         const row = document.createElement('div');
         const term = document.createElement('dt');
@@ -113,12 +161,15 @@ if (typeof document !== 'undefined') {
       }));
     } catch (error) { result.textContent = error.message; }
   }
-  form.addEventListener('input',()=>{result.textContent='값을 변경했습니다. 계산하기를 눌러 주세요.';});
+  form.addEventListener('input',()=>{if (visual) visual.hidden=true; result.textContent='값을 변경했습니다. 계산하기를 눌러 주세요.';});
   form.addEventListener('submit',event=>{
     event.preventDefault();
     render();
+    if (conditions && !visual.hidden) conditions.open=false;
     result.focus();
+    if (conditions) result.scrollIntoView({block:'start'});
   });
   form.addEventListener('reset',()=>setTimeout(render,0));
   render();
+  if (conditions && !visual.hidden) conditions.open=false;
 }

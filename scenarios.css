@@ -12,3 +12,48 @@
 .scenario dd {margin:0 0 0 auto;font-weight:bold;font-variant-numeric:tabular-nums}
 .scenario summary {cursor:pointer;font-weight:bold}
 .scenario footer {font-size:16px}
+
+.scenario:has([data-model=bridge]) {--art:url("savings.svg")}
+.scenario:has(:is([data-model=forex],[data-model=average],[data-model=target])) {--art:url("growth.svg")}
+.scenario dl.hero-result {padding:0;border:0;background:var(--card);color:var(--text)}
+.scenario dl div {margin:0 18px;align-items:center}
+.scenario dl div:last-child {border-bottom:none}
+.scenario dl div:first-child {
+  display:block;margin:0;background:var(--peach) var(--art) right 14px center / 98px auto no-repeat;
+  color:var(--copper);padding:22px 118px 22px 20px;border-radius:20px;border:0;
+  min-height:116px;font-size:17px
+}
+.scenario dl div:first-child dd {font-size:clamp(24px,5vw,32px);margin-top:6px;line-height:1.35}
+.scenario dl div:nth-child(2) {color:var(--pine);background:var(--mint);margin:12px;border:0;border-radius:12px;padding:12px}
+.scenario .hero h1 {font-size:clamp(24px,5vw,32px)}
+.scenario .actions {flex-wrap:wrap}
+.scenario .actions button {min-height:54px;white-space:nowrap}
+.scenario input {min-width:0}
+.scenario dl:empty {display:none}
+.scenario dl:not(:has(div)) {padding:14px 18px}
+#summary {scroll-margin-top:12px}
+#summary dl {margin:0 0 14px}
+#summary dl div:not(:first-child) {display:none}
+#metrics {background:var(--mint);color:var(--pine);border-radius:20px;padding:16px 20px;margin-bottom:14px}
+#summary .split {display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:6px;font-size:16px}
+#fraction {font-size:24px}
+#metrics progress {width:100%;height:12px;margin:12px 0 8px;appearance:none;border:0;background:#b4dfd3;border-radius:12px;overflow:hidden}
+#metrics progress::-webkit-progress-bar {background:#b4dfd3}
+#metrics progress::-webkit-progress-value {background:#00836a;border-radius:12px}
+#metrics progress::-moz-progress-bar {background:#00836a;border-radius:12px}
+#trend {margin:0 0 14px;--pay:#b85a08;--dividend:var(--accent)}
+@media(prefers-color-scheme:dark){#trend{--pay:#ffbc76}}
+#trend svg {display:block;width:100%;max-height:265px;margin:14px 0 4px}
+#trend strong {font-size:18px}
+#trend .wages {color:var(--pay)}
+#trend .income {color:var(--dividend)}
+#trend .split:last-child {color:var(--muted)}
+#at-cross {padding:14px 18px;background:var(--card);border-radius:16px;line-height:1.75}
+#edit {display:block;width:100%;background:var(--accent);color:var(--on-accent);margin:16px 0}
+#conditions {margin-bottom:18px;scroll-margin:16px}
+#conditions summary {margin-bottom:14px;color:var(--accent)}
+#conditions:not([open]) summary {margin:0}
+@media(max-width:390px){
+  .scenario dl div:first-child {background-size:72px auto;padding-right:90px}
+  .scenario .actions button {font-size:16px}
+}
