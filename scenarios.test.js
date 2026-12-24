@@ -1,0 +1,32 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {crossover,forex,average,bridge,target} = require('./scenarios.js');
+const close = (a,b) => assert.ok(Math.abs(a-b)<1e-6, a+' != '+b);
+const pay = {capital:10000,income:50,salary:100,saving:100,reinvest:0,raise:0,growth:0};
+assert.equal(crossover(pay).month,100);
+assert.equal(crossover({...pay,income:100}).month,0);
+assert.equal(crossover({...pay,income:0}).month,null);
+assert.ok(crossover({...pay,reinvest:100}).month<100);
+const fx = {principal:10000,buy:1400,now:1300,change:10};
+close(forex(fx).percent,100*3/140);
+close(forex(fx).currency,-11000/14);
+assert.equal(forex({...fx,change:-100}).even,null);
+const trade = {cost:10000,shares:100,price:5000,extra:100};
+assert.deepEqual(average(trade),{average:7500,count:200,funds:500000,profit:-500000,before:100,recovery:50});
+assert.equal(average({...trade,extra:0}).recovery,100);
+const gap = {age:58,start:65,assets:20000,cost:350,income:100,growth:0,inflation:0};
+assert.equal(bridge(gap).need,21000);
+assert.equal(bridge(gap).first,81);
+assert.equal(bridge({...gap,start:58}).need,0);
+assert.throws(()=>bridge({...gap,start:57}));
+close(bridge({...gap,income:0,growth:3,inflation:3}).need,350*84);
+const goal = {assets:10000,goal:40000,saving:250,years:10,growth:0};
+assert.equal(target(goal).month,120);
+assert.equal(target(goal).required,250);
+assert.equal(target({...goal,saving:0}).month,null);
+assert.equal(target({...goal,assets:40000}).month,0);
+for (const growth of [-3,5]) {
+  const saving = target({...goal,growth}).required;
+  close(target({...goal,growth,saving}).projected,40000);
+  assert.equal(target({...goal,growth,saving}).month,120);
+}

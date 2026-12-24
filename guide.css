@@ -13,3 +13,47 @@
 .dirgrid a:hover,.dirgrid a:focus{border-color:var(--accent)}
 .links{display:flex;justify-content:center;flex-wrap:wrap;gap:10px 20px;padding:26px 10px;font-size:14px}
 .adslot:not([hidden]){min-height:100px;margin:24px auto;text-align:center;color:var(--muted)}
+
+/* Category artwork follows the linked calculator, including embedded views. */
+.guide:has(iframe[src*="health"]),.dirgrid a:is([href="health.html"],[href="couple.html"],[href="reverse.html"],[href="income-tax.html"],[href="isa.html"]) {
+  --art:url("protection.svg"); --tile:var(--accent-soft)
+}
+.guide:has(iframe:is([src*="dsr"],[src*="hug"],[src*="repay"])),.dirgrid a:is([href="dsr.html"],[href="acquisition.html"],[href="hug.html"],[href="repay.html"]) {
+  --art:url("home-loan.svg"); --tile:var(--lilac)
+}
+.guide:has(iframe:is([src*="retire"],[src*="pension"])),.dirgrid a:is([href="retirement.html"],[href="national-pension.html"],[href="pension-credit.html"],[href="bridge.html"]) {
+  --art:url("savings.svg"); --tile:var(--mint)
+}
+.guide:has(iframe[src*="stock"]),.dirgrid a:is([href="valuation.html"],[href="forex.html"],[href="average.html"],[href="target.html"]) {
+  --art:url("growth.svg"); --tile:var(--accent-soft)
+}
+.guide:has(iframe,.directory) h1 {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:var(--tile,var(--peach));padding:14px 18px;border-radius:20px;color:var(--text)
+}
+.guide:has(iframe,.directory) h1::after,.dirgrid a::before {
+  display:block;content:"";background:var(--art) center/contain no-repeat;flex:0 0 82px;height:78px
+}
+.guide .formula {background:var(--mint);color:var(--pine);border-radius:16px}
+.guide .card+.card {margin-top:16px}
+.guide .directory h2 {margin:4px 0 14px;font-size:22px}
+.dirgrid {gap:14px}
+.dirgrid a {
+  display:flex;align-items:center;gap:12px;min-height:104px;padding:16px;
+  background:var(--tile,var(--peach));color:var(--text);font-size:17px;line-height:1.5;
+  border-radius:19px;border-color:transparent;box-shadow:var(--shadow)
+}
+.dirgrid a::before {flex-basis:58px;height:58px}
+.links {font-size:16px}
+@media(max-width:540px){
+  .guide {padding:14px}
+  .guide:has(iframe,.directory) h1::after {flex-basis:65px}
+  .dirgrid a {min-height:80px;padding:12px 16px}
+  .dirgrid {gap:10px}
+}
+
+/* Home shortcuts to the five new standalone calculators. */
+.quicklinks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.quicklinks a {display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:15px;font-weight:700;text-decoration:none}
+.quicklinks a:hover,.quicklinks a:focus {border-color:var(--accent);color:var(--accent)}
+

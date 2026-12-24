@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>목표 자산 달성·역산 계산기 | 상한가와 무한루프</title>
+<meta name="description" content="현재 저축 속도로 목표에 도달할 시점과 희망 기간에 맞추기 위한 월 납입액을 계산합니다.">
+<link rel="canonical" href="https://marketloop.github.io/target.html">
+<meta property="og:locale" content="ko_KR"><meta property="og:type" content="website"><meta property="og:url" content="https://marketloop.github.io/target.html"><meta property="og:title" content="목표 자산 달성·역산 계산기"><meta property="og:description" content="현재 저축 속도로 목표에 도달할 시점과 희망 기간에 맞추기 위한 월 납입액을 계산합니다.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "목표 자산 달성·역산 계산기", "description": "현재 저축 속도로 목표에 도달할 시점과 희망 기간에 맞추기 위한 월 납입액을 계산합니다.", "url": "https://marketloop.github.io/target.html", "inLanguage": "ko-KR", "isPartOf": {"@type": "WebSite", "name": "상한가와 무한루프 금융 계산기", "url": "https://marketloop.github.io/"}}</script>
+<link rel="stylesheet" href="style.css?v=pastel1">
+<link rel="stylesheet" href="guide.css?v=pastel1">
+<link rel="stylesheet" href="scenarios.css?v=pastel1">
+<script defer src="scenarios.js?v=pastel1"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7283686732766955" crossorigin="anonymous"></script>
+</head>
+<body><main class="wrap scenario">
+<header class="hero"><a href="calculators.html">← 전체 금융 계산기</a>
+<h1>목표 자산 달성·역산 계산기</h1><p>현재 저축 속도로 목표에 도달할 시점과 희망 기간에 맞추기 위한 월 납입액을 계산합니다.</p></header>
+<form class="card" id="scenario" data-model="target" autocomplete="off">
+    <div class="fields">
+      <label class="field"><span>현재 자산 · 만 원</span><input type="number" required id="assets" min="0" max="1000000000" step="any" value="10000"></label>
+      <label class="field"><span>목표 자산 · 만 원</span><input type="number" required id="goal" min="0.01" max="1000000000" step="any" value="40000"></label>
+      <label class="field"><span>현재 월 납입액 · 만 원</span><input type="number" required id="saving" min="0" max="1000000000" step="any" value="200"></label>
+      <label class="field"><span>희망 기간 · 년</span><input type="number" required id="years" min="1" max="100" step="1" value="10"></label>
+      <label class="field"><span>세후 연 수익률 · %</span><input type="number" required id="growth" min="-99" max="100" step="any" value="5"></label>
+    </div>
+    <div class="actions"><button type="submit">계산하기</button><button type="reset">예시 복원</button></div>
+</form>
+<dl id="result" class="hero-result" aria-live="polite" tabindex="-1"></dl>
+<details class="card" open><summary>계산 방법과 가정</summary>
+<p>매월 자산에 수익률을 적용한 뒤 월말에 일정 금액을 납입합니다. 최초 달성 시점과 별도로 희망 기간 말 목표액에서 초기 자산의 미래가치를 빼고 월 적립식 미래가치 계수로 나누어 필요액을 구합니다. 물가는 반영하지 않습니다. 연간 변동률은 월 복리로 환산합니다. 최초 달성 여부는 최대 100년까지 계산합니다.</p><strong>계산 예시</strong><p>1억 원에서 시작해 10년 후 4억 원을 만들려면 수익률 0% 기준으로 매월 250만 원을 납입해야 합니다.</p></details>
+<p>기본값은 예시입니다. 입력값은 브라우저에서만 계산합니다.</p>
+<footer><a href="./">홈</a> · <a href="calculators.html">전체 계산기</a> · <a href="privacy.html">개인정보처리방침</a> · <a href="disclaimer.html">면책사항</a></footer>
+</main></body></html>
