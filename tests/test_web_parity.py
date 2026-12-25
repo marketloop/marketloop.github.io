@@ -10,6 +10,7 @@ quickjs 모듈이 없으면 자동으로 건너뜁니다(skip).
 import json
 import math
 import os
+import re
 import sys
 import unittest
 from html.parser import HTMLParser
@@ -493,6 +494,160 @@ class TestWebParity(unittest.TestCase):
         self.assertNotIn("실제 12개월", html27)  # 2027년은 전 기간 반올림 비율
         self.setv("h-year", "2026")
         self.assertEqual(self.js("__errors"), [])
+
+    # ── 스트레스 DSR: 5년 미만 혼합·주기형 + 음수 가산금리 (GPT-20261225-091355) ──
+    def _dsr_set(self, region, rate_type, fixed, stress="", loan=""):
+        self.setv("d-income", "6,000만원"); self.setv("d-rate", "4.5"); self.setv("d-years", "30")
+        self.setv("d-limit", "40"); self.setv("d-existing", "0"); self.setv("d-loan", loan)
+        self.setv("d-region", region); self.setv("d-type", rate_type)
+        self.setv("d-fixed", str(fixed)); self.setv("d-stress", stress)
+        return self.render("dsr", "d-result")
+
+    def _dsr_reset(self):
+        self.setv("d-income", "6,000만원"); self.setv("d-rate", "4.5"); self.setv("d-years", "30")
+        self.setv("d-limit", "40"); self.setv("d-existing", "0"); self.setv("d-loan", "")
+        self.setv("d-region", "none"); self.setv("d-type", "variable")
+        self.setv("d-fixed", "5"); self.setv("d-stress", "")
+
+    def test_dsr_under_five_years_ratio_parity(self):
+        # 금융위원회 2026-12-10 표2: 혼합형·주기형 5년 미만은 변동형과 같은 기본 적용비율 100%
+        cases = [
+            ("metro", "periodic", 4, 0.03, 286_035_255),
+            ("metro", "mixed", 4, 0.03, 286_035_255),
+            ("metro", "periodic", 5, 0.012, 344_589_684),
+            ("metro", "mixed", 5, 0.024, 303_674_400),
+            ("local", "periodic", 4, 0.0075, 362_185_185),
+            ("local", "mixed", 4, 0.0075, 362_185_185),
+            ("local", "periodic", 5, 0.00225, 384_510_746),
+            ("local", "mixed", 5, 0.0045, 374_693_222),
+        ]
+        for region, rtype, fixed, exp_addon, exp_loan in cases:
+            with self.subTest(region=region, rtype=rtype, fixed=fixed):
+                js_addon = self.js(
+                    f"window.BlogCalc.stressAddon({json.dumps(region)}, {json.dumps(rtype)}, {fixed}, 30, null, null)")
+                py_addon = re_calc.stress_addon(region, rtype, fixed, 30)
+                self.assertAlmostEqual(js_addon, exp_addon, places=10)
+                self.assertAlmostEqual(js_addon, py_addon, places=10)
+                js_loan = self.js(
+                    f"window.BlogCalc.dsrScenario(60000000, 0.045, 30, 0.40, 0, {js_addon}, null).maxLoan")
+                py_loan = re_calc.dsr_scenario(60_000_000, 0.045, 30, 0.40, 0, py_addon)["max_loan"]
+                self.assertAlmostEqual(js_loan, py_loan, places=2)
+                self.assertAlmostEqual(js_loan, exp_loan, delta=1)
+                html = self._dsr_set(region, rtype, fixed)
+                self.assertTrue(bool(self.ctx.eval("document.getElementById('d-error').hidden")))
+                plain = html.replace(",", "")
+                # QuickJS에는 Intl 옵션이 없어 끝자리 0이 생략될 수 있음(예: 3.00 → 3)
+                pct_s = f"{exp_addon * 100:.2f}".rstrip("0").rstrip(".")
+                self.assertRegex(plain, r"\+" + re.escape(pct_s) + r"0*%p")
+                self.assertIn(str(exp_loan), plain)
+                for bad in ("NaN", "undefined", "Infinity"):
+                    self.assertNotIn(bad, html)
+        self._dsr_reset()
+
+    def test_dsr_maturity_share_and_edge_parity(self):
+        expected = {
+            ("metro", "mixed"): {0: 0.03, 4: 0.03, 5: 0.024, 8: 0.024, 9: 0.018, 14: 0.018,
+                                  15: 0.012, 20: 0.012, 21: 0.0, 29: 0.0, 30: 0.0, 35: 0.0},
+            ("metro", "periodic"): {0: 0.03, 4: 0.03, 5: 0.012, 8: 0.012, 9: 0.009, 14: 0.009,
+                                      15: 0.006, 20: 0.006, 21: 0.0, 30: 0.0, 35: 0.0},
+            ("local", "mixed"): {0: 0.0075, 4: 0.0075, 5: 0.0045, 9: 0.003, 15: 0.0015, 21: 0.0, 30: 0.0},
+            ("local", "periodic"): {0: 0.0075, 4: 0.0075, 5: 0.00225, 9: 0.0015, 15: 0.00075,
+                                      21: 0.0, 30: 0.0},
+            ("metro", "variable"): {0: 0.03, 5: 0.03, 30: 0.03},
+            ("local", "variable"): {0: 0.0075, 5: 0.0075},
+            ("metro", "fixed"): {0: 0.0, 4: 0.0, 30: 0.0},
+            ("local", "fixed"): {0: 0.0, 30: 0.0},
+        }
+        for (region, rtype), row in expected.items():
+            for fixed, exp in row.items():
+                with self.subTest(region=region, rtype=rtype, fixed=fixed):
+                    js_addon = self.js(
+                        f"window.BlogCalc.stressAddon({json.dumps(region)}, {json.dumps(rtype)}, {fixed}, 30, null, null)")
+                    py_addon = re_calc.stress_addon(region, rtype, fixed, 30)
+                    self.assertAlmostEqual(js_addon, exp, places=10)
+                    self.assertAlmostEqual(py_addon, exp, places=10)
+        # 스트레스 미적용·만기 5년 미만 경계(고정주기 < 5년은 기본비율)
+        self.assertEqual(self.js("window.BlogCalc.stressAddon('none', 'periodic', 4, 30, null, null)"), 0)
+        self.assertAlmostEqual(self.js("window.BlogCalc.stressAddon('metro', 'mixed', 4, 4, null, null)"), 0.03)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 4, 4), 0.03)
+        # 코어도 비정상 값 거부(JS NaN / Python ValueError)
+        for expr in [
+            "window.BlogCalc.stressAddon('metro', 'periodic', 4, 30, -0.01, null)",
+            "window.BlogCalc.stressAddon('metro', 'periodic', 4, 30, -1, null)",
+            "window.BlogCalc.stressAddon('metro', 'periodic', 4, 30, NaN, null)",
+            "window.BlogCalc.stressAddon('seoul', 'periodic', 4, 30, null, null)",
+            "window.BlogCalc.stressAddon('metro', 'balloon', 4, 30, null, null)",
+            "window.BlogCalc.stressAddon('metro', 'mixed', -1, 30, null, null)",
+            "window.BlogCalc.stressAddon('metro', 'mixed', 4.5, 30, null, null)",
+            "window.BlogCalc.stressAddon('metro', 'mixed', 4, 0, null, null)",
+        ]:
+            with self.subTest(expr=expr):
+                self.assertTrue(self.js(f"Number.isNaN({expr})"))
+        self._dsr_reset()
+
+    def test_dsr_manual_override_negative_and_zero(self):
+        # 먼저 정상 결과를 만들어 둔 뒤 음수 입력 → 오류 + 이전 결과 숨김
+        self._dsr_set("metro", "periodic", 5, loan="4.2억")
+        self.assertGreater(len(self.ctx.eval("document.getElementById('d-result').innerHTML")), 1000)
+        for bad in ("-1", "-0.5", "-0.01"):
+            with self.subTest(stress=bad):
+                html = self._dsr_set("metro", "periodic", 4, stress=bad, loan="4.2억")
+                self.assertEqual(html, "")
+                self.assertFalse(bool(self.ctx.eval("document.getElementById('d-error').hidden")))
+                err = self.ctx.eval("document.getElementById('d-error').textContent")
+                self.assertIn("0 이상", err)
+                self.assertNotIn("직접 지정", html)
+        # 명시적 0: 자동 계산이 아니라 수동 0%p(심사금리 = 약정 4.5%) + 가정 시뮬레이션 표시
+        html0 = self._dsr_set("metro", "periodic", 4, stress="0")
+        plain0 = html0.replace(",", "")
+        self.assertRegex(plain0, r"스트레스 금리 직접 지정 \+00*%p")
+        self.assertRegex(plain0, r"심사금리 4\.50*%")
+        self.assertIn("가정 시뮬레이션", html0)
+        self.assertNotIn("→ 스트레스 +3", plain0)  # 자동 계산(+3%p)이 아니라 수동 0%p
+        # blank: 지역·유형 자동 계산(+3.00%p, 심사금리 7.50%)
+        htmlb = self._dsr_set("metro", "periodic", 4, stress="")
+        plainb = htmlb.replace(",", "")
+        self.assertRegex(plainb, r"\+30*%p")
+        self.assertRegex(plainb, r"심사금리 7\.50*%")
+        self.assertNotIn("가정 시뮬레이션", htmlb)
+        # 양수 직접 지정: 가정 시뮬레이션 문구 유지
+        htmlp = self._dsr_set("metro", "periodic", 4, stress="1.8")
+        self.assertRegex(htmlp.replace(",", ""), r"심사금리 6\.30*%")
+        self.assertIn("가정 시뮬레이션", htmlp)
+        # 숫자가 아닌 입력은 기존 메시지
+        htmlx = self._dsr_set("metro", "periodic", 4, stress="abc")
+        self.assertEqual(htmlx, "")
+        self.assertIn("숫자로 입력", self.ctx.eval("document.getElementById('d-error').textContent"))
+        self._dsr_reset()
+
+    def test_dsr_verdict_wording_and_limits(self):
+        # 4.2억 · 수동 0%p → 심사 DSR 42.56% > 40%: "초과" 표시, 대출 불가 단정 금지
+        html_over = self._dsr_set("metro", "periodic", 4, stress="0", loan="4.2억")
+        self.assertIn("입력한 DSR 기준 초과", html_over)
+        self.assertIn("DSR 기준 초과", html_over)
+        self.assertIn("LTV", html_over)
+        self.assertIn("은행", html_over)
+        self.assertNotIn("한도 초과(불가)", html_over)
+        self.assertNotIn("한도 이내(가능)", html_over)
+        self.assertNotIn("대출 불가", html_over)
+        self.assertNotIn("한도 초과 — 대출 불가", html_over)
+        # 3억 · 자동(주기형 4년 → +3.00%p): 심사 DSR 40% 이내 → "이내" 표시
+        html_in = self._dsr_set("metro", "periodic", 4, loan="2.8억")
+        self.assertIn("입력한 DSR 기준 이내", html_in)
+        self.assertIn("DSR 기준 이내", html_in)
+        self.assertNotIn("한도 이내(가능)", html_in)
+        self.assertNotIn("한도 이내 — 대출 가능", html_in)
+        self.assertNotIn("한도 이내(가능)", html_in)
+        # 기준·출처에 5년 미만 규칙과 2027 고시 미확정 안내 유지
+        self.assertIn("5년 미만", html_in)
+        self.assertIn("2026년 12월 말 은행연합회 고시 예정", html_in)
+        self._dsr_reset()
+
+    def test_dsr_cache_version_bumped(self):
+        with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
+            idx = f.read()
+        self.assertIn('<script src="dsr.js?v=20261225a"></script>', idx)
+        self.assertIn('<input id="d-stress" type="number" inputmode="decimal" step="any" min="0"', idx)
 
 
 if __name__ == "__main__":

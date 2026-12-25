@@ -512,11 +512,11 @@
           </label>
           <label class="field"><span>고정기간 · 변동주기</span>
             <span class="input-row"><input id="d-fixed" type="number" inputmode="numeric" step="1" min="0" max="60" value="5"><span class="suffix">년</span></span>
-            <small>혼합형의 고정금리 기간 또는 주기형의 금리변동주기 (예: 5년)</small>
+            <small>혼합형의 고정금리 기간 또는 주기형의 금리변동주기 (예: 5년 · 5년 미만은 변동형과 같은 기본 적용비율)</small>
           </label>
           <label class="field"><span>스트레스 가산금리 직접 지정 (선택)</span>
-            <span class="input-row"><input id="d-stress" type="number" inputmode="decimal" step="any" value="" placeholder="예: 1.8"><span class="suffix">%p</span></span>
-            <small>비워두면 지역·금리유형으로 자동 계산</small>
+            <span class="input-row"><input id="d-stress" type="number" inputmode="decimal" step="any" min="0" value="" placeholder="예: 1.8"><span class="suffix">%p</span></span>
+            <small>비워두면 지역·금리유형으로 자동 계산 · 0 이상만 입력(직접 지정은 가정 시뮬레이션)</small>
           </label>
         </div>
         <div class="chips">
@@ -528,7 +528,7 @@
       <div id="d-result" class="results"></div><!-- catalog:dsr -->
 <aside class="next-tools"><strong>함께 계산해 보세요</strong><div><a href="acquisition.html" data-words="취등록세 아파트 매매 부동산">주택 취득세 계산기</a><a href="repay.html" data-words="주담대 원리금 중도상환 금리">주택담보대출 중도상환 vs 투자 계산기</a></div></aside>
 <!-- /catalog:dsr -->
-      <p class="note">가정 기반 시뮬레이션이며 투자·세무·법률 자문이 아닙니다. DSR = (신규 대출 연 원리금 + 기존 대출 연 원리금) ÷ 연소득, 원리금균등·거치 없는 상환 가정입니다. 스트레스 금리는 한도 심사에만 쓰이며 실제 납부 이자에는 붙지 않습니다. 2026년 하반기 기준 수도권·규제지역 주담대 3.0%p(3단계), 지방 주담대 0.75%p(2단계)이며, 2027년 상반기(2027-01-01~06-30)에도 같은 단계가 유지될 예정입니다(금융위원회 2026-12-10). LTV, 주택가격별 대출 한도(수도권 6억·4억·2억원 등), 은행 자체 심사, 신용대출 만기 산정은 미반영입니다.</p>
+      <p class="note">가정 기반 시뮬레이션이며 투자·세무·법률 자문이 아닙니다. DSR = (신규 대출 연 원리금 + 기존 대출 연 원리금) ÷ 연소득, 원리금균등·거치 없는 상환 가정입니다. 스트레스 금리는 한도 심사에만 쓰이며 실제 납부 이자에는 붙지 않습니다. 2026년 하반기 기준 수도권·규제지역 주담대 3.0%p(3단계), 지방 주담대 0.75%p(2단계)이며, 2027년 상반기(2027-01-01~06-30)에도 같은 단계가 유지될 예정입니다(금융위원회 2026-12-10). 혼합형·주기형은 고정기간·변동주기가 5년 미만이면 만기 비중과 무관하게 변동형과 같은 기본 적용비율(수도권 3.0%p·지방 0.75%p)을 적용합니다. 'DSR 기준 이내/초과'는 입력한 소득·DSR 한도의 모형 판정이며, 실제 대출 가능 여부는 LTV, 주택가격별 대출 한도(수도권 6억·4억·2억원 등), 은행 자체 심사, 신용대출 만기 산정에 따라 달라집니다.</p>
     </div>
 
     <div class="subpanel" id="acq-panel" hidden>
@@ -667,7 +667,7 @@
 <script src="coveredcall.js?v=20261221b"></script>
 <script src="health.js?v=20261221b"></script>
 <script src="pension.js?v=20261221b"></script>
-<script src="dsr.js?v=20261221b"></script>
+<script src="dsr.js?v=20261225a"></script>
 <script src="acquisition.js?v=20261221b"></script>
 <script src="stock.js?v=20261221b"></script>
 <aside class="adslot" data-slot="after-content" aria-label="광고" hidden>광고</aside><div class="links"><a href="./">계산기 홈</a><a href="calculators.html">전체 목록</a><a href="about.html">사이트 소개</a><a href="contact.html">문의</a><a href="privacy.html">개인정보처리방침</a><a href="disclaimer.html">금융정보 면책사항</a></div></body>

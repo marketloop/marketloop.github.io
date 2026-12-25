@@ -680,6 +680,110 @@ class TestRealEstate(unittest.TestCase):
         self.assertAlmostEqual(re_calc.stress_addon("local", "mixed", 5, 30), 0.0045)
         self.assertAlmostEqual(re_calc.stress_addon("local", "periodic", 5, 30), 0.00225)
 
+    def test_stress_addon_under_five_years_uses_base_ratio(self):
+        # 금융위원회 2026-12-10 표2: 혼합형·주기형 5년 미만은 만기 비중과 관계없이 100%
+        for fixed in (0, 1, 4):
+            self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", fixed, 30), 0.03)
+            self.assertAlmostEqual(re_calc.stress_addon("metro", "periodic", fixed, 30), 0.03)
+            self.assertAlmostEqual(re_calc.stress_addon("local", "mixed", fixed, 30), 0.0075)
+            self.assertAlmostEqual(re_calc.stress_addon("local", "periodic", fixed, 30), 0.0075)
+        # 5년 경계 대조: 5년부터 만기 비중 표 적용
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 5, 30), 0.024)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "periodic", 5, 30), 0.012)
+        self.assertAlmostEqual(re_calc.stress_addon("local", "mixed", 5, 30), 0.0045)
+        self.assertAlmostEqual(re_calc.stress_addon("local", "periodic", 5, 30), 0.00225)
+        # 만기 5년 미만이라도 고정기간/주기가 5년 미만이면 기본 적용비율 100%
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 4, 4), 0.03)
+
+    def test_stress_addon_maturity_share_boundaries(self):
+        # 30년 만기: 9년=30%, 15년=50%, 21년=70% 경계
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 8, 30), 0.024)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 9, 30), 0.018)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 14, 30), 0.018)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 15, 30), 0.012)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 20, 30), 0.012)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 21, 30), 0.0)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 30, 30), 0.0)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "mixed", 35, 30), 0.0)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "periodic", 8, 30), 0.012)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "periodic", 9, 30), 0.009)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "periodic", 15, 30), 0.006)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "periodic", 21, 30), 0.0)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "periodic", 35, 30), 0.0)
+        self.assertAlmostEqual(re_calc.stress_addon("local", "mixed", 9, 30), 0.003)
+        self.assertAlmostEqual(re_calc.stress_addon("local", "mixed", 15, 30), 0.0015)
+        self.assertAlmostEqual(re_calc.stress_addon("local", "mixed", 21, 30), 0.0)
+        self.assertAlmostEqual(re_calc.stress_addon("local", "periodic", 9, 30), 0.0015)
+        self.assertAlmostEqual(re_calc.stress_addon("local", "periodic", 15, 30), 0.00075)
+        self.assertAlmostEqual(re_calc.stress_addon("local", "periodic", 21, 30), 0.0)
+
+    def test_stress_addon_manual_override_validation(self):
+        # 명시적 0은 유효한 수동 지정(자동 계산과 구분)
+        self.assertEqual(re_calc.stress_addon("metro", "periodic", 4, 30, override=0.0), 0.0)
+        self.assertAlmostEqual(re_calc.stress_addon("metro", "periodic", 4, 30, override=0.03), 0.03)
+        for bad in (-0.01, -1.0, float("nan"), float("inf")):
+            with self.subTest(override=bad):
+                with self.assertRaises(ValueError):
+                    re_calc.stress_addon("metro", "periodic", 4, 30, override=bad)
+        for region, rtype, fy, mat in [
+            ("seoul", "variable", 0, 30), ("metro", "balloon", 0, 30),
+            ("metro", "mixed", -1, 30), ("metro", "mixed", 4.5, 30),
+            ("metro", "mixed", 5, 0), ("metro", "mixed", 5, -1),
+        ]:
+            with self.subTest(region=region, rtype=rtype, fy=fy, mat=mat):
+                with self.assertRaises(ValueError):
+                    re_calc.stress_addon(region, rtype, fy, mat)
+
+    def test_dsr_under_five_years_synthetic_case(self):
+        # 연소득 6,000만, 약정 4.5%, 만기 30년, DSR 40%, 기존 0
+        income, rate, years, limit = 60_000_000, 0.045, 30, 0.40
+        metro = re_calc.dsr_scenario(income, rate, years, limit, 0,
+                                     re_calc.stress_addon("metro", "periodic", 4, 30))
+        self.assertAlmostEqual(metro["addon_pct"], 3.0)
+        self.assertAlmostEqual(metro["max_loan"], 286_035_255, delta=1)
+        metro_m = re_calc.dsr_scenario(income, rate, years, limit, 0,
+                                       re_calc.stress_addon("metro", "mixed", 4, 30))
+        self.assertAlmostEqual(metro_m["max_loan"], 286_035_255, delta=1)
+        local = re_calc.dsr_scenario(income, rate, years, limit, 0,
+                                     re_calc.stress_addon("local", "periodic", 4, 30))
+        self.assertAlmostEqual(local["addon_pct"], 0.75)
+        self.assertAlmostEqual(local["max_loan"], 362_185_185, delta=1)
+        local_m = re_calc.dsr_scenario(income, rate, years, limit, 0,
+                                       re_calc.stress_addon("local", "mixed", 4, 30))
+        self.assertAlmostEqual(local_m["max_loan"], 362_185_185, delta=1)
+        # 만기 고정·미적용은 0
+        self.assertEqual(re_calc.stress_addon("metro", "fixed", 30, 30), 0.0)
+        self.assertEqual(re_calc.stress_addon("none", "periodic", 4, 30), 0.0)
+
+    def test_cli_rejects_negative_stress_rate(self):
+        proc = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "realestate_calc.py"),
+             "dsr", "--region", "metro", "--rate-type", "periodic", "--fixed-years", "4",
+             "--stress-rate", "-1", "--json"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("--stress-rate", proc.stderr)
+        self.assertEqual(proc.stdout.strip(), "")
+        # 명시적 0은 허용
+        out0 = subprocess.check_output(
+            [sys.executable, os.path.join(ROOT, "realestate_calc.py"),
+             "dsr", "--region", "metro", "--rate-type", "periodic", "--fixed-years", "4",
+             "--stress-rate", "0", "--json"],
+            cwd=ROOT,
+        )
+        res0 = json.loads(out0)["result"]
+        self.assertAlmostEqual(res0["addon_pct"], 0.0)
+        self.assertAlmostEqual(res0["applied_rate_pct"], 4.5)
+        # 수동 3%p는 4년 주기형 기대 한도와 같아야 함
+        out3 = subprocess.check_output(
+            [sys.executable, os.path.join(ROOT, "realestate_calc.py"),
+             "dsr", "--region", "metro", "--rate-type", "periodic", "--fixed-years", "4",
+             "--stress-rate", "3", "--json"],
+            cwd=ROOT,
+        )
+        self.assertAlmostEqual(json.loads(out3)["result"]["max_loan"], 286_035_255, delta=1)
+
     def test_dsr_reference_case(self):
         # 검증 자료: 연소득 5,000만, 약정 4.5%, 30년, 수도권 변동형(+3.0%p) → 최대 2억 3,836만원 내외
         res = re_calc.dsr_scenario(50_000_000, 0.045, 30, 0.40, 0, 0.03, loan_amount=300_000_000)

@@ -16,7 +16,8 @@
   (지방 2단계 적용은 2026.12.31까지 유효, 2027.1.1~6.30 연장 예고)
   금리유형별 반영비율(30년 만기 예시): 수도권 변동 100%, 혼합(5년 고정) 80%,
   주기(5년 변동) 40%, 만기까지 고정 미적용 / 지방은 2단계 비율(변동 100%, 혼합 60%,
-  주기 30%, 만기 고정 미적용)
+  주기 30%, 만기 고정 미적용). 혼합형·주기형은 고정기간·변동주기가 5년 미만이면
+  만기 비중과 관계없이 변동형과 같은 기본 적용비율(수도권 3.0%p, 지방 0.75%p)을 적용
 - 취득세(지방세법 §11·§13의2): 1주택 6억 이하 1%, 6억 초과~9억 이하
   (취득가액(억)×2/3−3)%, 9억 초과 3%
   다주택 중과: 조정대상지역 2주택 8%·3주택 이상 12%, 비조정 3주택 8%·4주택 이상 12%,
@@ -30,6 +31,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -89,26 +91,44 @@ def max_loan_from_payment(monthly_payment: float, annual_rate: float, years: int
 
 def stress_addon(region: str, rate_type: str, fixed_years: int, maturity: int,
                  override=None) -> float:
-    """최종 적용 스트레스 가산금리(소수)."""
+    """최종 적용 스트레스 가산금리(소수).
+
+    잘못된 지역·유형·기간·음수 수동 지정은 ValueError로 거부합니다.
+    혼합형·주기형은 고정기간/변동주기 5년 미만이면 만기 비중과 관계없이
+    변동형과 같은 기본 적용비율(대출유형별 적용비율 100%)을 적용합니다.
+    """
+    if region not in ("none", "metro", "local"):
+        raise ValueError(f"알 수 없는 region: {region!r}")
+    if rate_type not in ("variable", "mixed", "periodic", "fixed"):
+        raise ValueError(f"알 수 없는 rate_type: {rate_type!r}")
+    if isinstance(fixed_years, bool) or not isinstance(fixed_years, (int, float)) \
+            or not math.isfinite(fixed_years) or fixed_years < 0 or int(fixed_years) != fixed_years:
+        raise ValueError(f"fixed_years는 0 이상의 정수여야 합니다: {fixed_years!r}")
+    if isinstance(maturity, bool) or not isinstance(maturity, (int, float)) \
+            or not math.isfinite(maturity) or maturity < 1 or int(maturity) != maturity:
+        raise ValueError(f"maturity는 1 이상의 정수여야 합니다: {maturity!r}")
+    fixed_years = int(fixed_years)
+    maturity = int(maturity)
     if override is not None:
-        return override
+        if isinstance(override, bool) or not isinstance(override, (int, float)) \
+                or not math.isfinite(override) or override < 0:
+            raise ValueError(f"스트레스 가산금리 직접 지정은 0 이상의 숫자여야 합니다: {override!r}")
+        return float(override)
     if region == "none" or rate_type == "fixed":
         return 0.0
+    base = METRO_STRESS_RATE if region == "metro" else LOCAL_STRESS_RATE * LOCAL_APPLY_RATIO
     if rate_type == "variable":
-        return METRO_STRESS_RATE if region == "metro" else LOCAL_STRESS_RATE * LOCAL_APPLY_RATIO
-    if maturity <= 0:
-        return 0.0
+        return base
+    if fixed_years < 5:
+        return base
     share = fixed_years / maturity
     table = METRO_TYPE_RATIOS if region == "metro" else LOCAL_TYPE_RATIOS
+    factor = 0.0
     for upper, ratio in table[rate_type]:
         if share < upper:
             factor = ratio
             break
-    else:
-        factor = 0.0
-    if region == "metro":
-        return METRO_STRESS_RATE * factor
-    return LOCAL_STRESS_RATE * LOCAL_APPLY_RATIO * factor
+    return base * factor
 
 
 def dsr_scenario(income: float, rate: float, years: int, limit: float,
@@ -162,6 +182,12 @@ def run_dsr(args) -> int:
         return 2
     if args.years <= 0:
         print("오류: --years 는 1 이상이어야 합니다.", file=sys.stderr)
+        return 2
+    if args.fixed_years < 0:
+        print("오류: --fixed-years 는 0 이상이어야 합니다.", file=sys.stderr)
+        return 2
+    if args.stress_rate is not None and (not math.isfinite(args.stress_rate) or args.stress_rate < 0):
+        print("오류: --stress-rate 는 0 이상이어야 합니다. 지정하지 않으면 지역·금리유형으로 자동 계산합니다.", file=sys.stderr)
         return 2
 
     addon = stress_addon(
@@ -230,7 +256,7 @@ def run_dsr(args) -> int:
         f"기존 연 원리금 {fmt_won(args.existing_annual_payment)}"
     )
     if args.stress_rate is not None:
-        print(f"스트레스 금리: 직접 지정 +{addon * 100:.2f}%p → 심사금리 {(args.rate + addon) * 100:.2f}%")
+        print(f"스트레스 금리: 직접 지정 +{addon * 100:.2f}%p (가정 시뮬레이션) → 심사금리 {(args.rate + addon) * 100:.2f}%")
     else:
         print(
             f"스트레스 금리: {region_label} · {type_label}"
@@ -263,12 +289,14 @@ def run_dsr(args) -> int:
              fmt_num(lc["annual_actual"]) + "원", f"{lc['dsr_actual'] * 100:.2f}%", "-"],
             ["스트레스 심사금리 기준", f"{(args.rate + addon) * 100:.2f}%", fmt_num(lc["monthly_stress"]) + "원",
              fmt_num(lc["annual_stress"]) + "원", f"{lc['dsr_stress'] * 100:.2f}%",
-             "한도 이내(가능)" if lc["pass"] else "한도 초과(불가)"],
+             "DSR 기준 이내" if lc["pass"] else "DSR 기준 초과"],
         ]
         print(render_table(
             ["구분", "적용금리", "월 원리금", "연 원리금", "DSR", "판정"],
             lrows, ["left", "right", "right", "right", "right", "center"],
         ))
+        print("  ※ 입력한 소득·DSR 한도·금리 조건으로 계산한 DSR 모형 기준입니다. 실제 대출 가능 여부는 "
+              "LTV·주택가격별 대출 한도·개별 은행 심사에 따라 달라집니다.")
         print(f"  → 만기까지 총 이자(약정금리): {fmt_won(lc['total_interest'])}")
         if not lc["pass"]:
             print(
@@ -288,6 +316,10 @@ def run_dsr(args) -> int:
     print("  · 스트레스 금리는 대출 한도 심사에만 쓰이며 실제 납부 이자에는 붙지 않습니다.")
     print("  · 2026-12 기준: 수도권·규제지역 주담대 3.0%p(3단계), 지방 주담대 0.75%p(2단계, 2026.12.31까지;")
     print("    2027.1.1~6.30 연장 예고). 금리유형별 반영비율은 30년 만기·5년 고정/주기 예시입니다.")
+    print("  · 혼합형·주기형은 고정금리 기간·금리변동주기가 5년 미만이면 만기 비중과 관계없이 변동형과 같은")
+    print("    기본 적용비율(대출유형별 100%: 수도권 3.0%p, 지방 0.75%p)을 적용합니다. 5년 이상은 만기 대비")
+    print("    비중 30% 미만·30~50%·50~70%·70% 이상 구간별 비율이며 70% 이상(만기 고정 포함)은 0%입니다.")
+    print("  · 스트레스 금리 직접 지정(--stress-rate)은 0 이상만 허용하며, 공식 비율을 대신한 가정 시뮬레이션입니다.")
     print("  · LTV, 주택가격별 대출 한도(수도권 6억·4억·2억원 등), 은행 자체 심사, 신용대출 만기 산정은 미반영.")
     return 0
 

@@ -45,11 +45,22 @@ function maxLoanFromPayment(monthlyPayment, annualRate, years){
   return monthlyPayment * (1 - Math.pow(1 + r, -n)) / r;
 }
 function stressAddon(region, rateType, fixedYears, maturity, override, rates){
-  if (override !== null && override !== undefined) return override;
+  if (region !== 'none' && region !== 'metro' && region !== 'local') return NaN;
+  if (rateType !== 'variable' && rateType !== 'mixed' && rateType !== 'periodic' && rateType !== 'fixed') return NaN;
+  if (!isFinite(fixedYears) || fixedYears < 0 || Math.floor(fixedYears) !== fixedYears) return NaN;
+  if (!isFinite(maturity) || maturity < 1 || Math.floor(maturity) !== maturity) return NaN;
+  if (override !== null && override !== undefined){
+    var ov = Number(override);
+    if (!isFinite(ov) || ov < 0) return NaN;
+    return ov;
+  }
   if (region === 'none' || rateType === 'fixed') return 0;
   var D = dsrRates(rates);
-  if (rateType === 'variable') return region === 'metro' ? D.metro_stress_rate : D.local_stress_rate * D.local_apply_ratio;
-  if (maturity <= 0) return 0;
+  var base = region === 'metro' ? D.metro_stress_rate : D.local_stress_rate * D.local_apply_ratio;
+  if (rateType === 'variable') return base;
+  /* 혼합형·주기형: 고정금리 기간·금리변동주기 5년 미만은 만기 비중과 무관하게
+     변동형과 같은 기본 적용비율(대출유형별 적용비율 100%)을 적용 (금융위 2026-12-10 표2) */
+  if (fixedYears < 5) return base;
   var share = fixedYears / maturity;
   var tab = region === 'metro' ? D.metro_type_ratios : D.local_type_ratios;
   var rows = tab[rateType] || [];
@@ -57,8 +68,7 @@ function stressAddon(region, rateType, fixedYears, maturity, override, rates){
   for (var i = 0; i < rows.length; i++){
     if (share < rows[i][0]){ factor = rows[i][1]; break; }
   }
-  if (region === 'metro') return D.metro_stress_rate * factor;
-  return D.local_stress_rate * D.local_apply_ratio * factor;
+  return base * factor;
 }
 function dsrScenario(income, rate, years, limit, existingAnnual, addon, loanAmount){
   var appliedRate = rate + addon;
@@ -115,6 +125,7 @@ function renderDSR(){
   if (loan !== null && (!isFinite(loan) || loan < 0)) return showError(errId, outId, '대출금액은 0 이상의 숫자로 입력하세요. (예: 3억)');
   if (!isFinite(fixedYears) || fixedYears < 0) return showError(errId, outId, '고정기간·변동주기는 0 이상의 정수로 입력하세요.');
   if (overridePct !== null && !isFinite(overridePct)) return showError(errId, outId, '스트레스 가산금리를 숫자로 입력하세요. (예: 1.8)');
+  if (overridePct !== null && overridePct < 0) return showError(errId, outId, '스트레스 가산금리는 0 이상의 숫자로만 입력할 수 있습니다. 비워두면 지역·금리유형으로 자동 계산합니다.');
   clearError(errId);
 
   var rate = ratePct / 100, limit = limitPct / 100;
@@ -122,21 +133,25 @@ function renderDSR(){
   var R = App.yearRates(2026);
   var D = dsrRates();
   var addon = stressAddon(region, rateType, fixedYears, years, override, D);
+  if (!isFinite(addon)) return showError(errId, outId, '입력값으로 스트레스 가산금리를 계산할 수 없습니다. 지역·금리유형·고정기간을 확인하세요.');
   var base = dsrScenario(income, rate, years, limit, existing, addon, loan !== null && loan > 0 ? loan : null);
 
   var html = '';
   var headline;
+  var overrideNote = '';
   if (override !== null){
     headline = '스트레스 금리 직접 지정 +' + fmtNum(addon * 100, 2) + '%p → 심사금리 ' + fmtNum((rate + addon) * 100, 2) + '%';
+    overrideNote = '<p class="lead" style="margin:10px 0 0">직접 지정한 스트레스 가산금리(+' + fmtNum(addon * 100, 2) + '%p)를 적용한 <b>가정 시뮬레이션</b>입니다. 공식 적용비율(수도권·규제지역 3.00%p, 지방 0.75%p, 고정기간·변동주기 5년 미만 100% 등)을 대신하므로 실제 심사 기준과 다릅니다.</p>';
   } else {
     headline = REGION_LABEL[region] + ' · ' + TYPE_LABEL[rateType]
-      + ((rateType === 'mixed' || rateType === 'periodic') ? ' (고정 ' + fixedYears + '년)' : '')
+      + ((rateType === 'mixed' || rateType === 'periodic') ? ' (고정 ' + fixedYears + '년' + (region !== 'none' && fixedYears < 5 ? ' · 5년 미만 기본 적용비율' : '') + ')' : '')
       + ' → 스트레스 +' + fmtNum(addon * 100, 2) + '%p → 심사금리 ' + fmtNum((rate + addon) * 100, 2) + '%';
   }
 
   html += heroResult('ok', '최대 대출 가능 금액 (DSR ' + fmtNum(limitPct, 1) + '% · ' + years + '년 · ' + fmtNum(ratePct, 2) + '%)',
     fmtEok(base.maxLoan),
     fmtWonBoth(base.maxLoan) + ' · ' + esc(headline) + ' · 월 상환 여력 <b>' + fmtWon(base.monthlyAvailable) + '</b>');
+  html += overrideNote;
 
   html += sec('핵심 요약', kpis([
     { label: '최대 대출 가능 금액', value: fmtEok(base.maxLoan), sub: fmtWonBoth(base.maxLoan), tone: 'ok' },
@@ -150,15 +165,16 @@ function renderDSR(){
     var lRows = [
       ['약정금리 기준', fmtNum(ratePct, 2) + '%', fmtNum(lc.monthlyActual) + '원', fmtNum(lc.annualActual) + '원', pct(lc.dsrActual * 100), '-'],
       ['스트레스 심사금리 기준', fmtNum((rate + addon) * 100, 2) + '%', fmtNum(lc.monthlyStress) + '원', fmtNum(lc.annualStress) + '원', pct(lc.dsrStress * 100),
-        { html: lc.pass ? '<span class="badge ok">한도 이내(가능)</span>' : '<span class="badge bad">한도 초과(불가)</span>', cls: '' }]
+        { html: lc.pass ? '<span class="badge ok">DSR 기준 이내</span>' : '<span class="badge bad">DSR 기준 초과</span>', cls: '' }]
     ];
     var lHtml = table(['구분', '적용금리', '월 원리금', '연 원리금', 'DSR', '판정'], lRows)
       + '<p class="lead" style="margin-top:10px">만기까지 총 이자(약정금리): ' + fmtWonBoth(lc.totalInterest) + '</p>';
     if (!lc.pass){
       lHtml += '<p class="lead" style="margin:6px 0 0">한도 내로 들이려면 약 <b>' + fmtEok(loan - base.maxLoan) + '</b> 줄이거나 만기 연장·고정금리 유형 변경을 검토해야 합니다.</p>';
     }
-    html += sec('입력한 대출금 ' + fmtWonBoth(loan) + '의 DSR 판정',
-      (lc.pass ? '<div class="verdict ok">한도 이내 — 대출 가능</div>' : '<div class="verdict bad">한도 초과 — 대출 불가</div>')
+    html += sec('입력한 대출금 ' + fmtWonBoth(loan) + '의 DSR 모형 판정',
+      (lc.pass ? '<div class="verdict ok">입력한 DSR 기준 이내</div>' : '<div class="verdict bad">입력한 DSR 기준 초과</div>')
+      + '<p class="lead" style="margin:6px 0 0">입력한 소득·DSR 한도·금리 조건으로 계산한 DSR 모형 기준입니다. 실제 대출 가능 여부는 LTV·주택가격별 대출 한도·개별 은행 심사에 따라 달라집니다.</p>'
       + '<div style="margin-top:12px">' + lHtml + '</div>');
   }
 
@@ -213,6 +229,7 @@ function renderDSR(){
 
   html += sec('기준·출처', detailsK('d-src', '기준일·공식 출처 보기',
     '<p class="lead">' + esc(R.dsr.note) + '</p>'
+    + '<p class="lead">혼합형·주기형은 고정금리 기간·금리변동주기가 5년 미만이면 만기 비중과 관계없이 변동형과 같은 기본 적용비율(대출유형별 적용비율 100%: 수도권·규제지역 3.00%p, 지방 0.75%p)을 적용합니다. 5년 이상부터는 고정기간/만기 비중(30% 미만·30~50%·50~70%·70% 이상)에 따라 적용비율이 낮아지고, 70% 이상(만기까지 고정 포함)은 0%입니다(금융위원회 2026-12-10 표2).</p>'
     + '<p class="lead">2027년 상반기(2027-01-01~06-30)에도 수도권·규제지역 3%·3단계, 지방 0.75%·2단계가 유지될 예정입니다(금융위원회 2026-12-10 발표). 구체적 스트레스 금리 수치는 2026년 12월 말 은행연합회 고시 예정입니다.</p>'
     + '<p class="lead">기준일 ' + esc(R.basis_date) + ' · 최종 수정일 ' + esc(R.last_updated) + '</p>'
     + sourcesList(R.sources), prevOpen['d-src']));
