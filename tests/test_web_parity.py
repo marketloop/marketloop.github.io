@@ -329,7 +329,7 @@ class TestWebParity(unittest.TestCase):
         self.assertAlmostEqual(js["maxLoan"], py["max_loan"], places=2)
         self.assertAlmostEqual(js["loanCheck"]["dsrStress"], py["loan_check"]["dsr_stress"], places=8)
         # 취득세
-        for args in [(800_000_000, 1, False, False, False, True), (800_000_000, 2, True, False, False, True), (800_000_000, 1, False, True, False, False)]:
+        for args in [(800_000_000, 1, False, False, False, True), (800_000_000, 2, True, False, False, True), (800_000_000, 1, False, True, False, False), (800_000_000, 2, True, False, True, False)]:
             js = self.js(f"window.BlogCalc.calcAcq({','.join(json.dumps(a) for a in args)})")
             py = re_calc.calc_acq(*args)
             self.assertAlmostEqual(js["total"], py["total"], places=2)
@@ -648,6 +648,58 @@ class TestWebParity(unittest.TestCase):
             idx = f.read()
         self.assertIn('<script src="dsr.js?v=20261225a"></script>', idx)
         self.assertIn('<input id="d-stress" type="number" inputmode="decimal" step="any" min="0"', idx)
+
+    def _acq_set(self, price="8억", homes="1", adjust=True, corporate=False, temp2=False, over85=False):
+        self.setv("a-price", price); self.setv("a-homes", homes)
+        self.setc("a-adjust", adjust); self.setc("a-corporate", corporate)
+        self.setc("a-temp2", temp2); self.setc("a-over85", over85)
+        return self.render("acquisition", "a-result")
+
+    def test_acquisition_temporary2_guidance_and_amounts(self):
+        # 동일 가상 입력: 8억원·개인·취득 후 2주택·조정대상지역·전용 85㎡ 이하
+        # 일시적 2주택 체크 전(요건 미충족 가정): 조정대상 2주택 중과 8% → 67,200,000원(가산세 제외)
+        html_no = self._acq_set(temp2=False)
+        plain_no = html_no.replace(",", "")
+        self.assertIn('<div class="hr-value">6720만원</div>', html_no)
+        self.assertIn("67200000", plain_no)
+        self.assertNotIn("일시적 2주택 적용 안내", html_no)
+        # 일시적 2주택 체크(요건 충족 가정): 표준세율 2.3333% → 20,533,040원
+        html_ok = self._acq_set(temp2=True)
+        plain_ok = html_ok.replace(",", "")
+        self.assertIn('<div class="hr-value">2053.3만원</div>', html_ok)
+        self.assertIn("20533040", plain_ok)
+        self.assertIn("일시적 2주택 적용 안내", html_ok)
+        for needle in ("요건 충족 가정", "추징", "가산세", "원칙 3년", "2026년 10월 1일",
+                       "2026년 8월 26일 이전", "계약금을 지급", "증명서류", "경과규정",
+                       "관할 지자체", "lsRvsDocInfoR.do?chrClsCd=010202&amp;lsiSeq=290815"):
+            self.assertIn(needle, html_ok)
+        for bad in ("NaN", "undefined", "Infinity"):
+            self.assertNotIn(bad, html_ok)
+        # 일시적 2주택은 취득 후 2주택(개인)에만 적용 — 3주택이면 세율 미반영 안내
+        html_3 = self._acq_set(homes="2", temp2=True)
+        self.assertIn("현재 조건(3주택)에는 세율에 반영되지 않았습니다", html_3)
+        # 기본 상태 복원 (다른 테스트의 기본 렌더에 영향 없도록)
+        self._acq_set(homes="0", adjust=False, temp2=False, over85=False)
+
+    def test_acquisition_guidance_pages_and_cache_version(self):
+        with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
+            idx = f.read()
+        with open(os.path.join(ROOT, "acquisition.html"), encoding="utf-8") as f:
+            guide = f.read()
+        self.assertIn('<script src="acquisition.js?v=20261226a"></script>', idx)
+        self.assertIn("일시적 2주택 (요건 충족 가정)", idx)
+        needles = ("요건 충족", "추징", "가산세", "원칙 3년", "2년", "2026년 10월 1일",
+                   "2026년 8월 26일 이전", "계약금을 지급", "증명서류", "경과규정", "관할 지자체",
+                   "lsRvsDocInfoR.do?chrClsCd=010202&amp;lsiSeq=290815")
+        for needle in needles:
+            with self.subTest(page="index.html", needle=needle):
+                self.assertIn(needle, idx)
+            with self.subTest(page="acquisition.html", needle=needle):
+                self.assertIn(needle, guide)
+        # 광고 스크립트·기존 화면 링크 유지
+        self.assertEqual(idx.count("ca-pub-7283686732766955"), 1)
+        self.assertEqual(guide.count("ca-pub-7283686732766955"), 1)
+        self.assertIn("index.html?tab=dsr&amp;sub=acq", guide)
 
 
 if __name__ == "__main__":

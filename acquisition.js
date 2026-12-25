@@ -37,7 +37,7 @@ function acqRateAndKind(price, homesAfter, adjust, corporate, temporary2, rates)
   if (corporate) return { rate: A.corporate_rate_pct, kind: 'high12', desc: '법인 주택 취득(주택 수 무관 ' + A.corporate_rate_pct + '%)' };
   var baseRate = basicAcqRatePct(price, A);
   if (homesAfter <= 1) return { rate: baseRate, kind: 'basic', desc: '1세대 1주택 기본세율(1~3%)' };
-  if (temporary2 && homesAfter === 2) return { rate: baseRate, kind: 'basic', desc: '일시적 2주택(기한 내 종전주택 처분 시 기본세율)' };
+  if (temporary2 && homesAfter === 2) return { rate: baseRate, kind: 'basic', desc: '일시적 2주택(요건 충족 가정, 기한 내 종전주택 처분 시 기본세율)' };
   if (homesAfter === 2){
     if (adjust) return { rate: A.adjust_2_rate_pct, kind: 'mid8', desc: '조정대상지역 1세대 2주택 중과 ' + A.adjust_2_rate_pct + '%' };
     return { rate: baseRate, kind: 'basic', desc: '비조정대상지역 1세대 2주택 기본세율(1~3%)' };
@@ -98,13 +98,32 @@ function renderAcq(){
   html += sec('예상 취득세',
     '<p class="lead">취득가액 ' + fmtWonBoth(price) + ' · 취득 후 ' + homesAfter + '주택(보유 ' + homes + '채) · '
     + (adjust ? '조정대상지역' : '비조정대상지역') + ' · 전용 ' + (over85 ? '85㎡ 초과(농특세 대상)' : '85㎡ 이하(농특세 비과세)')
-    + (corporate ? ' · 법인' : '') + (temp2 ? ' · 일시적 2주택' : '') + '</p>'
+    + (corporate ? ' · 법인' : '') + (temp2 ? ' · 일시적 2주택(요건 충족 가정)' : '') + '</p>'
     + table(['세목', '세율', '세액', '요약'], [
       ['취득세', fmtRate(res.ratePct), fmtNum(res.acqTax) + '원', fmtEok(res.acqTax)],
       ['지방교육세', fmtRate(res.eduPct), fmtNum(res.eduTax) + '원', fmtEok(res.eduTax)],
       ['농어촌특별세', res.farmPct > 0 ? fmtNum(res.farmPct, 1) + '%' : '비과세', fmtNum(res.farmTax) + '원', fmtEok(res.farmTax)],
       ['합계', fmtRate(res.totalPct), fmtNum(res.total) + '원', fmtWonBoth(res.total)]
     ]));
+
+  if (temp2){
+    var temp2Applied = (!corporate && homesAfter === 2);
+    var tmp = '';
+    if (temp2Applied){
+      tmp += '<div class="alertbox"><b>요건 충족 가정 · 미충족 시 추징 가능</b><br>'
+        + '일시적 2주택 체크는 요건(국내에 주택·조합원입주권·주택분양권·오피스텔을 1개 소유한 1세대가 이를 소유한 상태에서 다른 1주택을 취득한 뒤 일시적 2주택 기간 안에 종전 주택등을 처분)을 충족한다고 가정한 계산이며 자동 판정이 아닙니다. 요건을 충족하지 못하면 중과세율로 추징되고 가산세가 부과될 수 있습니다.</div>'
+        + '<ul class="sumlist">'
+        + '<li><b>원칙 3년:</b> 2026년 10월 1일 이후 납세의무가 성립하는 경우부터 일시적 2주택 기간은 원칙 3년입니다.</li>'
+        + '<li><b>2년:</b> 종전 주택등과 신규 주택이 모두 조정대상지역에 있는 경우에는 2년입니다. 조정대상지역 체크는 신규 취득 주택만 표시하며 종전 주택의 지역은 판정하지 않습니다.</li>'
+        + '<li><b>종전 규정(3년):</b> 2026년 10월 1일 전에 납세의무가 성립한 경우와, 국내에 주택·조합원입주권·주택분양권 또는 오피스텔을 1개 소유한 1세대가 이를 소유한 상태에서 2026년 8월 26일 이전에 다른 1주택 매매계약(공동주택 분양계약을 포함)을 체결하고 계약금을 지급한 사실이 증명서류에 의해 확인되는 경우(부칙 제2조 제2항)에는 종전 규정에 따라 3년입니다. 증빙서류가 없거나 계약금을 지급하지 않았으면 경과규정 적용을 단정할 수 없습니다.</li>'
+        + '<li>개별 경계·증빙 해석은 관할 지자체에 확인하세요.</li>'
+        + '</ul>'
+        + '<p class="lead">출처: <a href="https://www.law.go.kr/LSW/lsRvsDocInfoR.do?chrClsCd=010202&amp;lsiSeq=290815" target="_blank" rel="noopener noreferrer">지방세법 시행령(대통령령 제36736호, 2026-09-30) 제28조의5 제1항, 부칙 제1조·제2조</a></p>';
+    } else {
+      tmp += '<div class="alertbox">일시적 2주택은 취득 후 2주택(개인)인 경우에만 적용됩니다. 현재 조건(' + (corporate ? '법인' : homesAfter + '주택') + ')에는 세율에 반영되지 않았습니다. 일시적 2주택 체크는 요건 충족을 가정하는 표시이며 자동 판정이 아닙니다.</div>';
+    }
+    html += sec('일시적 2주택 적용 안내', tmp);
+  }
 
   var specs = [
     ['1주택 (무주택→1주택)', 1, false, false],
@@ -132,7 +151,7 @@ function renderAcq(){
   html += sec('주택 수·지역별 취득세 비교',
     detailsK('a-cmp', '주택 수·지역별 비교표 펼치기 (매수가 ' + fmtEok(price) + ')',
       table(['구분', '취득세율', '취득세(원)', '지방교육세(원)', '농특세(원)', '총액(원)', '총부담률'], cRows)
-      + '<p class="lead" style="margin-top:10px">★ = 현재 입력 조건 구분 (일시적 2주택·법인은 별도 표기)</p>', prevOpen['a-cmp']));
+      + '<p class="lead" style="margin-top:10px">★ = 현재 입력 조건 구분 (일시적 2주택·법인은 별도 표기, 일시적 2주택은 요건 충족 가정)</p>', prevOpen['a-cmp']));
 
   html += sec('기준·출처', detailsK('a-src', '계산 기준일·공식 출처 보기',
     '<p class="lead">' + esc((R.acquisition && R.acquisition.note) || '') + '</p>'

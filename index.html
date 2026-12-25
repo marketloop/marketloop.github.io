@@ -546,8 +546,13 @@
         <div class="checks">
           <label class="check"><input type="checkbox" id="a-adjust"><span>조정대상지역</span></label>
           <label class="check"><input type="checkbox" id="a-corporate"><span>법인 취득</span></label>
-          <label class="check"><input type="checkbox" id="a-temp2"><span>일시적 2주택</span></label>
+          <label class="check"><input type="checkbox" id="a-temp2"><span>일시적 2주택 (요건 충족 가정)</span></label>
           <label class="check"><input type="checkbox" id="a-over85"><span>전용면적 85㎡ 초과 (농어촌특별세 대상)</span></label>
+        </div>
+        <div class="alertbox info" style="margin-top:14px">
+          <b>일시적 2주택은 요건 충족을 가정한 계산입니다(자동 판정 아님).</b> 종전 주택등(주택·조합원입주권·주택분양권·오피스텔) 1개를 소유한 1세대가 다른 1주택을 취득한 뒤 일시적 2주택 기간 안에 종전 주택등을 처분해야 중과가 배제됩니다. 기간은 <b>원칙 3년, 종전 주택등과 신규 주택이 모두 조정대상지역에 있으면 2년</b>입니다(2026년 10월 1일 이후 납세의무가 성립하는 경우부터). 요건을 충족하지 못하면 중과세율로 추징되고 가산세가 부과될 수 있습니다.<br>
+          <b>경과규정(부칙 제2조 제2항):</b> 국내에 주택·조합원입주권·주택분양권 또는 오피스텔을 1개 소유한 1세대가 이를 소유한 상태에서 <b>2026년 8월 26일 이전</b>에 다른 1주택에 대한 매매계약(공동주택 분양계약을 포함)을 체결하고 <b>계약금을 지급</b>한 사실이 증명서류에 의해 확인되면 종전 규정(<b>3년</b>)을 적용합니다. 증빙서류가 없거나 계약금을 지급하지 않았으면 경과규정 적용을 단정할 수 없습니다. 2026년 10월 1일 전에 납세의무가 성립한 경우도 종전 규정(3년)입니다.<br>
+          조정대상지역 체크는 신규 취득 주택의 지역만 표시하며, 종전 주택이 조정대상지역인지 여부나 일시적 2주택 요건 충족은 판정하지 않습니다. 개별 경계·증빙 해석은 관할 지자체에 확인하세요. <a href="https://www.law.go.kr/LSW/lsRvsDocInfoR.do?chrClsCd=010202&amp;lsiSeq=290815" target="_blank" rel="noopener noreferrer">지방세법 시행령 제28조의5·부칙(대통령령 제36736호) 개정문</a>
         </div>
         <div class="chips">
           <button type="button" class="chip" data-a-preset="ex8">예시: 8억 · 1주택 · 85㎡ 초과</button>
@@ -558,7 +563,7 @@
       <div id="a-result" class="results"></div><!-- catalog:acquisition -->
 <aside class="next-tools"><strong>함께 계산해 보세요</strong><div><a href="dsr.html" data-words="주담대 주택담보대출 한도 연봉">스트레스 DSR 대출 한도 계산기</a><a href="repay.html" data-words="주담대 원리금 중도상환 금리">주택담보대출 중도상환 vs 투자 계산기</a></div></aside>
 <!-- /catalog:acquisition -->
-      <p class="note">가정 기반 시뮬레이션이며 투자·세무·법률 자문이 아닙니다. 1세대 1주택 6억 초과~9억 이하 세율은 (취득가액(억)×2/3−3)%이고, 다주택 중과는 조정대상지역 2주택 8%·3주택 이상 12%, 비조정 3주택 8%·4주택 이상 12%, 법인 12%입니다. 지방교육세는 표준세율 구간 취득세율의 10%(중과 0.4%), 농어촌특별세는 전용 85㎡ 초과 시 표준 0.2% / 8% 중과 0.6% / 12% 중과 1.0%입니다. 일시적 2주택 처분기한은 3년(종전·신규 모두 조정대상지역이면 2년, 2026-10-01 이후 취득분)입니다. 주택 수 제외(상속 5년 내·저가주택·농어촌주택 등), 감면, 고급주택 중과, 증여·상속 취득세는 미반영입니다. 신고·납부 기한은 취득일부터 60일 이내(상속 등 별도)입니다.</p>
+      <p class="note">가정 기반 시뮬레이션이며 투자·세무·법률 자문이 아닙니다. 1세대 1주택 6억 초과~9억 이하 세율은 (취득가액(억)×2/3−3)%이고, 다주택 중과는 조정대상지역 2주택 8%·3주택 이상 12%, 비조정 3주택 8%·4주택 이상 12%, 법인 12%입니다. 지방교육세는 표준세율 구간 취득세율의 10%(중과 0.4%), 농어촌특별세는 전용 85㎡ 초과 시 표준 0.2% / 8% 중과 0.6% / 12% 중과 1.0%입니다. 일시적 2주택 처분기한(일시적 2주택 기간)은 원칙 3년, 종전 주택등과 신규 주택이 모두 조정대상지역이면 2년입니다(지방세법 시행령 제28조의5 제1항, 대통령령 제36736호·2026년 10월 1일 시행, 이 날 이후 납세의무가 성립하는 경우부터 적용). 2026년 10월 1일 전에 납세의무가 성립한 경우와, 국내에 주택·조합원입주권·주택분양권 또는 오피스텔을 1개 소유한 1세대가 이를 소유한 상태에서 2026년 8월 26일 이전에 다른 1주택 매매계약(공동주택 분양계약을 포함)을 체결하고 계약금을 지급한 사실이 증명서류에 의해 확인되는 경우(부칙 제2조 제2항)에는 종전 규정(3년)을 적용합니다. 일시적 2주택 체크는 요건 충족을 가정한 계산이며(자동 판정 아님), 미충족 시 중과세율로 추징되고 가산세가 부과될 수 있습니다. 조정대상지역 체크는 신규 취득 주택만 표시하며 종전 주택의 지역·요건은 판정하지 않습니다. 개별 경계·증빙 해석은 관할 지자체에 확인하세요. 주택 수 제외(상속 5년 내·저가주택·농어촌주택 등), 감면, 고급주택 중과, 증여·상속 취득세는 미반영입니다. 신고·납부 기한은 취득일부터 60일 이내(상속 등 별도)입니다.</p>
     </div>
   </section>
 
@@ -668,7 +673,7 @@
 <script src="health.js?v=20261221b"></script>
 <script src="pension.js?v=20261221b"></script>
 <script src="dsr.js?v=20261225a"></script>
-<script src="acquisition.js?v=20261221b"></script>
+<script src="acquisition.js?v=20261226a"></script>
 <script src="stock.js?v=20261221b"></script>
 <aside class="adslot" data-slot="after-content" aria-label="광고" hidden>광고</aside><div class="links"><a href="./">계산기 홈</a><a href="calculators.html">전체 목록</a><a href="about.html">사이트 소개</a><a href="contact.html">문의</a><a href="privacy.html">개인정보처리방침</a><a href="disclaimer.html">금융정보 면책사항</a></div></body>
 </html>

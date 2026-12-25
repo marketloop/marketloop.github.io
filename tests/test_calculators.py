@@ -842,6 +842,48 @@ class TestRealEstate(unittest.TestCase):
         self.assertAlmostEqual(r_corp["edu_tax"], 3_200_000)
         self.assertAlmostEqual(r_corp["farm_tax"], 0.0)
 
+    def test_acq_tax_temporary2_assumption(self):
+        # 동일 가상 입력: 8억원·개인·취득 후 2주택·조정대상지역·전용 85㎡ 이하
+        # 일시적 2주택 체크(요건 충족 가정) → 표준세율 2.3333%: 20,533,040원
+        r_ok = re_calc.calc_acq(800_000_000, 2, True, False, True, False)
+        self.assertEqual(r_ok["kind"], "basic")
+        self.assertIn("요건 충족", r_ok["description"])
+        self.assertAlmostEqual(r_ok["rate_pct"], 2.3333, places=4)
+        self.assertAlmostEqual(r_ok["acq_tax"], 18_666_400, places=2)
+        self.assertAlmostEqual(r_ok["edu_tax"], 1_866_640, places=2)
+        self.assertAlmostEqual(r_ok["farm_tax"], 0.0, places=2)
+        self.assertAlmostEqual(r_ok["total"], 20_533_040, places=2)
+        # 체크 전(요건 미충족 가정) → 조정대상지역 2주택 중과 8%: 67,200,000원(가산세 제외)
+        r_no = re_calc.calc_acq(800_000_000, 2, True, False, False, False)
+        self.assertEqual(r_no["kind"], "mid8")
+        self.assertAlmostEqual(r_no["acq_tax"], 64_000_000, places=2)
+        self.assertAlmostEqual(r_no["edu_tax"], 3_200_000, places=2)
+        self.assertAlmostEqual(r_no["total"], 67_200_000, places=2)
+        # 일시적 2주택은 취득 후 2주택(개인)에만 적용 — 3주택·법인 세율은 변하지 않음
+        self.assertAlmostEqual(re_calc.calc_acq(800_000_000, 3, True, False, True, False)["total"], 99_200_000)
+        self.assertAlmostEqual(re_calc.calc_acq(800_000_000, 2, True, True, True, False)["total"], 99_200_000)
+
+    def test_acq_cli_temporary2_guidance(self):
+        # 8/25 계약·계약금 지급 증빙 및 기존 1주택 등 요건 충족·10월 이후 신규 취득·양쪽 조정대상 → 경과규정(종전 3년) 안내
+        # 8/27 계약·지급·10월 이후 취득·양쪽 조정대상 → 2년 안내. 증빙 없음·계약금 미지급은 경과규정 단정 금지.
+        out_txt = subprocess.check_output(
+            [sys.executable, os.path.join(ROOT, "realestate_calc.py"),
+             "acq-tax", "--price", "8억", "--existing-homes", "1", "--adjust",
+             "--temporary-2"], cwd=ROOT).decode("utf-8")
+        for needle in ("요건 충족 가정", "원칙 3년", "2년", "2026-10-01", "2026년 8월 26일 이전",
+                       "계약금을 지급", "증명서류", "경과규정", "추징", "관할 지자체",
+                       "lsRvsDocInfoR.do?chrClsCd=010202&lsiSeq=290815"):
+            self.assertIn(needle, out_txt)
+        out_ok = subprocess.check_output(
+            [sys.executable, os.path.join(ROOT, "realestate_calc.py"),
+             "acq-tax", "--price", "8억", "--existing-homes", "1", "--adjust",
+             "--temporary-2", "--json"], cwd=ROOT)
+        self.assertAlmostEqual(json.loads(out_ok)["result"]["total"], 20_533_040, places=2)
+        out_no = subprocess.check_output(
+            [sys.executable, os.path.join(ROOT, "realestate_calc.py"),
+             "acq-tax", "--price", "8억", "--existing-homes", "1", "--adjust", "--json"], cwd=ROOT)
+        self.assertAlmostEqual(json.loads(out_no)["result"]["total"], 67_200_000, places=2)
+
     def test_cli_json(self):
         out = subprocess.check_output(
             [sys.executable, os.path.join(ROOT, "realestate_calc.py"),
