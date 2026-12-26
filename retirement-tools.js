@@ -112,18 +112,28 @@ function hf(age,price) {
   const a=interpolate(table[i]), b=interpolate(table[i+1]);
   return [Math.round(a+(b-a)*(age-55-i*5)/5)*1000,prices.includes(price)&&age%5===0];
 }
+function housingManual(v) {
+  if(v===null||v===undefined||typeof v==='boolean'||typeof v==='object'||(typeof v==='string'&&v.trim()===''))
+    throw Error('HF에서 조회한 월 지급액을 입력해 주세요.');
+  const n=Number(v);
+  if(!Number.isFinite(n)) throw Error('HF에서 조회한 월 지급액을 숫자로 입력해 주세요.');
+  if(n<0||n>100000) throw Error('HF에서 조회한 월 지급액은 0 이상, 100,000만 원 이하로 입력해 주세요.');
+  return n;
+}
 function housing(x) {
+  const manual=!(x.mode===0||x.mode==='0'||x.mode===false||x.mode==='table');
+  const direct=manual?cash(housingManual(x.manual)):0;
   const age=Math.min(x.age,x.spouse??x.age);
   const rows=[];
   for(const delay of [0,5,10]){
     const start=age+delay;
     if(start>85||delay>=x.term) continue;
-    const [amount,exact]=x.mode===0?hf(start,x.price):[cash(x.manual),false];
-    const type=x.mode?'직접 입력':exact?'HF 예시':'보간 추정';
+    const [amount,exact]=manual?[direct,false]:hf(start,x.price);
+    const type=manual?'직접 입력':exact?'HF 예시':'보간 추정';
     rows.push([start+'세 개시 · 월 지급액 ('+type+')',won(amount)],
       ['국민연금 합산 월액',won(amount+cash(x.nps))],
       [age+x.term+'세 도달 전 누적 주택연금',won(amount*12*(x.term-delay))]);
-    if(x.mode) break;
+    if(manual) break;
   }
   if(!rows.length) throw Error('연소자 나이가 표 범위를 벗어납니다. HF 조회액 직접 입력을 선택하세요.');
   return rows;
@@ -139,6 +149,9 @@ if(typeof document!=='undefined'){
       field.hidden=!values.split(',').includes(form.elements[name].value);
       field.querySelector('input,select').disabled=field.hidden;
     }
+    const manual=form.elements.manual;
+    if(manual&&!manual.disabled&&!manual.checkValidity())
+      result.textContent=manual.validity.valueMissing?'HF에서 조회한 월 지급액을 입력해 주세요.':'HF에서 조회한 월 지급액은 0 이상, 100,000만 원 이하로 입력해 주세요.';
   }
   function calculate(){
     update();

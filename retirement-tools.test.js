@@ -27,6 +27,24 @@ columns.forEach((col,i)=>col.forEach((v,j)=>check(hf(55+5*j,[1,3,5,7,9,12][i]),[
 check(hf(70,4),[1231000,false]);
 assert.throws(()=>hf(86,5));
 check(m.housing({mode:0,age:75,spouse:70,price:3,term:20,nps:100})[2][1],'221,520,000원');
+check(m.housing({mode:0,age:70,price:3,term:20,nps:100})[0][1],'923,000원');
+check(m.housing({mode:0,age:70,price:3,term:20,nps:100,manual:null})[0][1],'923,000원');
+check(m.housing({mode:'table',age:70,price:3,term:20,nps:100})[0][1],'923,000원');
+const manual=extra=>m.housing({mode:1,age:70,term:20,nps:100,...extra});
+check(manual({manual:120}),[
+  ['70세 개시 · 월 지급액 (직접 입력)','1,200,000원'],
+  ['국민연금 합산 월액','2,200,000원'],
+  ['90세 도달 전 누적 주택연금','288,000,000원']
+]);
+check(manual({manual:0}),[
+  ['70세 개시 · 월 지급액 (직접 입력)','0원'],
+  ['국민연금 합산 월액','1,000,000원'],
+  ['90세 도달 전 누적 주택연금','0원']
+]);
+check(manual({manual:100000})[0][1],'1,000,000,000원');
+check(m.housing({mode:'manual',age:70,term:20,nps:100,manual:120})[0][1],'1,200,000원');
+for(const bad of [null,undefined,'','   ',NaN,Infinity,-Infinity,'abc',-1,-0.0001,100000.0001,100001,true,{}])
+  assert.throws(()=>manual({manual:bad}),/HF에서 조회한 월 지급액/);
 const etf=Object.fromEntries(m.compare({capital:10000,rate:3,depositTax:15.4,yieldRate:12,etfTax:0,reinvest:0,growth:0,shock:0,cut:50}));
 check(etf['1년 예금 합계'],'102,538,000원');
 check(etf['10년 기본 가정 ETF 합계'],'220,000,000원');
