@@ -1,5 +1,13 @@
 
 'use strict';
+function money(n){
+  const won=Math.round(n*10000);
+  if(!won)return '0원';
+  const sign=won<0?'-':'', w=Math.abs(won);
+  const eok=Math.floor(w/100000000), rest=w-eok*100000000;
+  const manText=(rest/10000).toLocaleString('ko-KR',{maximumFractionDigits:4})+'만원';
+  return sign+(eok?eok.toLocaleString('ko-KR')+'억'+(rest?' '+manText:'원'):manText);
+}
 function inspect({start,begin,end,cost,fund,pay,other}) {
   const before=Math.max(0,Math.min(begin,end)-start)*12;
   const months=(end-start)*12;
@@ -13,7 +21,7 @@ function inspect({start,begin,end,cost,fund,pay,other}) {
   const ratio=Math.floor((total-short)*1000/total)/10;
   return {before,months,early,late,bridge,need,short,first,ratio};
 }
-if(typeof module!=='undefined') module.exports=inspect;
+if(typeof module!=='undefined'){ module.exports=inspect; inspect.money=money; }
 if(typeof document!=='undefined'){
   const form=document.querySelector('#check'), out=document.querySelector('#report');
   const el=id=>document.getElementById(id);
@@ -37,7 +45,7 @@ if(typeof document!=='undefined'){
       el('options').open=true;el('end').setCustomValidity('종료 나이는 시작 나이보다 커야 합니다.');
       el('end').reportValidity();return;
     }
-    const r=inspect(v), money=n=>n.toLocaleString('ko-KR')+'만원';
+    const r=inspect(v);
     const age=n=>v.start+Math.floor(n/12)+'세'+(n%12?' '+n%12+'개월':'');
     const stress=inspect({...v,cost:v.cost*11,fund:v.fund*10,pay:v.pay*10,other:v.other*10});
     out.innerHTML='<h2>은퇴준비 검진 결과</h2><strong>생활비 충당률 '+r.ratio+'%</strong>'+
