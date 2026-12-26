@@ -22,8 +22,21 @@ function basic(x) {
     return [amount,amount];
   }
   const self=pension(x.nps,x.a), spouse=pair?pension(x.nps2,x.a2):[0,0];
-  const amount=i=>gap<0?0:Math.min((self[i]+spouse[i])*(pair ? .8 : 1),Math.max(gap,base*(pair ? .2 : .1)));
-  return [['소득인정액 기준',gap<0?'기준 초과':'기준 이내'],['가구 월 기초연금 추정',range(amount(0),amount(1))],
+  const cut10=n=>Math.floor(n/10)*10, low=base*.1, coupleMin=base*.2;
+  // 부부2인 수급: 부부감액(20%) 후 금액에 비례 배분(시행령 제11조제5항), 1명 몫이 기준연금액 10% 미만이면 10% 지급
+  function couple(a,b,c,d) {
+    if(gap<0) return [0,0];
+    const M=Math.max(gap,coupleMin), G=cut10(M), lo10=cut10(a)+cut10(c);
+    if(b+d<=M) return [lo10,cut10(b)+cut10(d)];
+    const f=q=>Math.max(G,low+cut10(G*q));
+    const xlo=a/(a+d), xhi=b/(b+c);
+    const lo=a+c<=M?lo10:f(xlo>0.5?xlo:xhi<0.5?1-xhi:0.5);
+    const hi=f(Math.max(b+c>M?xhi:b/M,1-(a+d>M?xlo:(M-d)/M)));
+    return [Math.min(lo,hi),Math.max(lo,hi)];
+  }
+  const amount=i=>gap<0?0:Math.min(self[i],Math.max(gap,low));
+  const house=pair?couple(self[0]*.8,self[1]*.8,spouse[0]*.8,spouse[1]*.8):[amount(0),amount(1)];
+  return [['소득인정액 기준',gap<0?'기준 초과':'기준 이내'],['가구 월 기초연금 추정',range(house[0],house[1])],
     ['월 소득인정액',won(total)],['선정기준액',won(limit)],[gap<0?'초과액':'기준까지 여유',won(Math.abs(gap))],
     ['월 소득평가액',won(income)],['재산 월 환산액',won(converted)]];
 }
