@@ -30,6 +30,24 @@
           "retirement",
           "dividend"
         ]
+      },
+      {
+        "id": "inflation",
+        "title": "물가상승과 화폐가치 계산기",
+        "keywords": "인플레이션 물가상승률 구매력 노후 생활비 현재가치",
+        "related": [
+          "retirement",
+          "target"
+        ]
+      },
+      {
+        "id": "housing-pension",
+        "title": "주택연금 예상 수령액 계산기",
+        "keywords": "역모기지 아파트 HF 주택금융공사 월지급금 종신",
+        "related": [
+          "basic-pension",
+          "national-pension"
+        ]
       }
     ]
   },
@@ -63,6 +81,15 @@
         "related": [
           "dividend",
           "retirement"
+        ]
+      },
+      {
+        "id": "deposit-etf",
+        "title": "예금 vs 월배당 ETF 비교 계산기",
+        "keywords": "정기예금 은행 금리 커버드콜 월배당 분배금 하락",
+        "related": [
+          "covered-call",
+          "dividend"
         ]
       }
     ]
@@ -217,6 +244,24 @@
         "related": [
           "pension-credit",
           "income-tax"
+        ]
+      },
+      {
+        "id": "basic-pension",
+        "title": "기초연금 수급 가능 여부 계산기",
+        "keywords": "노인 노령연금 수급자격 재산 소득인정액 감액 부부 65세",
+        "related": [
+          "health",
+          "national-pension"
+        ]
+      },
+      {
+        "id": "severance",
+        "title": "퇴직금 일시금 vs 연금수령 계산기",
+        "keywords": "퇴직소득세 퇴직연금 절세 퇴직급여 일시불 IRP",
+        "related": [
+          "pension-credit",
+          "bridge"
         ]
       }
     ]

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>기초연금 수급 가능 여부 계산기 | 상한가와 무한루프</title>
+<meta name="description" content="2026년 소득인정액과 선정기준의 차이, 가구별 월 기초연금 예상 범위를 확인하세요. 만 65세 이상 일반 수급 대상자 기준입니다.">
+<link rel="canonical" href="https://marketloop.github.io/basic-pension.html">
+<meta property="og:locale" content="ko_KR"><meta property="og:type" content="website"><meta property="og:url" content="https://marketloop.github.io/basic-pension.html"><meta property="og:title" content="기초연금 수급 가능 여부 계산기"><meta property="og:description" content="2026년 소득인정액과 선정기준의 차이, 가구별 월 기초연금 예상 범위를 확인하세요. 만 65세 이상 일반 수급 대상자 기준입니다.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "기초연금 수급 가능 여부 계산기", "description": "2026년 소득인정액과 선정기준의 차이, 가구별 월 기초연금 예상 범위를 확인하세요. 만 65세 이상 일반 수급 대상자 기준입니다.", "url": "https://marketloop.github.io/basic-pension.html", "inLanguage": "ko-KR", "isPartOf": {"@type": "WebSite", "name": "상한가와 무한루프 금융 계산기", "url": "https://marketloop.github.io/"}}</script>
+<link rel="stylesheet" href="style.css?v=bright2">
+<link rel="stylesheet" href="guide.css?v=bright2">
+<link rel="stylesheet" href="scenarios.css?v=bright2">
+<script defer src="retirement-tools.js?v=20261226"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7283686732766955" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="catalog.css"><style>
+ .scenario{--art:url("piggy.svg");font-size:18px;line-height:1.7}
+ .scenario .field[hidden]{display:none}
+ .scenario .field select{max-width:100%;width:100%;font-size:17px}
+ .scenario .field{min-width:0}
+ .scenario .field span{line-height:1.45}
+ .scenario details p{margin:12px 0}
+ .scenario a{overflow-wrap:anywhere}
+ .scenario dd{max-width:100%;text-align:right}
+ .scenario dl div:first-child dd{text-align:left}
+ .scenario .section{border-top:2px solid var(--accent);font-weight:bold}
+ </style></head>
+<body><main class="wrap scenario">
+<header class="hero"><a href="calculators.html">← 전체 금융 계산기</a>
+<h1>기초연금 수급 가능 여부 계산기</h1><p>2026년 소득인정액과 선정기준의 차이, 가구별 월 기초연금 예상 범위를 확인하세요. 만 65세 이상 일반 수급 대상자 기준입니다.</p></header>
+<noscript>계산하려면 자바스크립트를 켜 주세요.</noscript><form method="post" class="card" id="scenario" data-model="basic" autocomplete="off">
+    <div class="fields">
+      <label class="field"><span>가구와 수급 인원</span><select name="family"><option value="0">단독가구</option><option value="1">부부 중 본인만 수급 가정</option><option value="2">부부 모두 수급 가정</option></select></label>
+      <label class="field"><span>주민등록상 거주지</span><select name="area"><option value="13500">대도시·특례시</option><option value="8500">중소도시·세종</option><option value="7250">농어촌</option></select></label>
+      <label class="field"><span>본인 상시 근로 월소득 · 만원</span><input name="pay" type="number" min="0" max="10000000" step="0.0001" value="0" required></label>
+      <label class="field" data-show="family:1,2"><span>배우자 상시 근로 월소득 · 만원</span><input name="pay2" type="number" min="0" max="10000000" step="0.0001" value="0" required></label>
+      <label class="field"><span>본인 국민연금 월액 · 만원</span><input name="nps" type="number" min="0" max="10000000" step="0.0001" value="40" required></label>
+      <label class="field"><span>본인 월 A급여 · 만원 (모르면 공란)</span><input name="a" type="number" min="0" max="10000000" step="0.0001" value="" ></label>
+      <label class="field" data-show="family:1,2"><span>배우자 국민연금 월액 · 만원</span><input name="nps2" type="number" min="0" max="10000000" step="0.0001" value="0" required></label>
+      <label class="field" data-show="family:2"><span>배우자 월 A급여 · 만원 (선택)</span><input name="a2" type="number" min="0" max="10000000" step="0.0001" value="" ></label>
+      <label class="field"><span>가구 기타 월 인정소득 · 만원</span><input name="extra" type="number" min="0" max="10000000" step="0.0001" value="0" required></label>
+      <label class="field"><span>가구 일반재산 · 시가표준액 등 만원</span><input name="house" type="number" min="0" max="10000000" step="0.0001" value="30000" required></label>
+      <label class="field"><span>가구 금융재산 · 만원</span><input name="bank" type="number" min="0" max="10000000" step="0.0001" value="5000" required></label>
+      <label class="field"><span>가구 인정 부채 · 만원</span><input name="debt" type="number" min="0" max="10000000" step="0.0001" value="0" required></label>
+      <label class="field"><span>월 100% 환산 차량·회원권 가액 · 만원</span><input name="special" type="number" min="0" max="10000000" step="0.0001" value="0" required></label>
+    </div>
+    <div class="actions"><button type="submit" disabled>계산하기</button><button type="reset">예시 복원</button></div>
+</form>
+<dl id="result" class="hero-result" aria-live="polite" tabindex="-1"></dl><!-- catalog:links -->
+<aside class="next-tools"><strong>함께 계산해 보세요</strong><div><a href="health.html" data-words="건보료 피부양자 지역가입자 탈락">건강보험 피부양자·지역보험료 계산기</a><a href="national-pension.html" data-words="노령연금 국민연금 조기수령 연기수령">국민연금 조기·연기 수령 계산기</a></div></aside>
+<!-- /catalog:links -->
+<details class="card" open><summary>사용 방법과 계산 기준</summary>
+ <p>대한민국 국적의 국내 거주자 중 직역연금 제외 사유가 없는 경우를 가정합니다. 배우자가 65세 미만이어도 부부가구로 선택하세요. 사업·이자·무료임차 등은 공제 후 인정액을 기타소득에 합산합니다. 고급차 등은 일반재산과 중복 입력하지 마세요.</p>
+<p>근로소득은 각자 월 116만원 초과분의 70%를 반영합니다. 일반재산에서 지역별 1억 3,500만·8,500만·7,250만원, 금융재산에서 2,000만원을 각각 빼고 음수는 0으로 봅니다. 합계에서 인정 부채를 뺀 양수 금액을 연 4%로 월 환산합니다.</p>
+<p>일반 노령연금 기준입니다. 부양가족연금은 기타소득에 따로 반영하세요. 기준연금액 349,700원의 150% 초과 시 250%에서 노령연금을 뺀 값과 150%에서 A급여의 ⅔를 뺀 값 중 큰 값을 50~100% 범위로 제한합니다. 부부 동시 수급 시 각각 20% 감액하고 소득역전 방지 감액과 가구별 최저액을 적용합니다. 특례·증여재산·원 단위 처리 등에 따라 달라질 수 있습니다.</p><strong>계산 예시</strong><p>단독가구에 다른 소득과 재산이 없고 월 국민연금만 40만원이면 월 기초연금은 약 349,700원입니다.</p></details>
+ <details class="card"><summary>A급여액을 모르면 어떻게 하나요?</summary><p>공란으로 두면 연계 감액 가능 범위를 표시합니다. 0원 입력과 다릅니다. 최종 자격과 금액은 주민센터나 국민연금공단에 확인하세요.</p></details>
+ <div class="card"><strong>참고 자료 · 2026.12.26 검토</strong><p><a href="https://www.law.go.kr/행정규칙/기초연금지급대상자선정기준액,기준연금액및소득인정액산정세부기준에관한고시">보건복지부 고시</a> · <a href="https://www.law.go.kr/법령/기초연금법">기초연금법 제5·8조</a> · <a href="https://www.law.go.kr/lsLinkCommonInfo.do?lspttninfSeq=109440">시행령 제11조</a></p>
+ <p>예시를 내 조건으로 바꾸고 계산하기를 누르세요. 입력값은 브라우저에서만 계산합니다. 실제 지급액이나 투자 성과를 보장하지 않습니다.</p></div>
+ <footer><a href="./">홈</a> · <a href="calculators.html">전체 계산기</a> · <a href="privacy.html">개인정보처리방침</a> · <a href="disclaimer.html">면책사항</a></footer>
+</main></body></html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>예금 vs 월배당 ETF 비교 계산기 | 상한가와 무한루프</title>
+<meta name="description" content="같은 원금으로 1년·5년·10년 뒤 세후 이자와 분배금, 인출액을 포함한 자산을 비교합니다.">
+<link rel="canonical" href="https://marketloop.github.io/deposit-etf.html">
+<meta property="og:locale" content="ko_KR"><meta property="og:type" content="website"><meta property="og:url" content="https://marketloop.github.io/deposit-etf.html"><meta property="og:title" content="예금 vs 월배당 ETF 비교 계산기"><meta property="og:description" content="같은 원금으로 1년·5년·10년 뒤 세후 이자와 분배금, 인출액을 포함한 자산을 비교합니다.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "예금 vs 월배당 ETF 비교 계산기", "description": "같은 원금으로 1년·5년·10년 뒤 세후 이자와 분배금, 인출액을 포함한 자산을 비교합니다.", "url": "https://marketloop.github.io/deposit-etf.html", "inLanguage": "ko-KR", "isPartOf": {"@type": "WebSite", "name": "상한가와 무한루프 금융 계산기", "url": "https://marketloop.github.io/"}}</script>
+<link rel="stylesheet" href="style.css?v=bright2">
+<link rel="stylesheet" href="guide.css?v=bright2">
+<link rel="stylesheet" href="scenarios.css?v=bright2">
+<script defer src="retirement-tools.js?v=20261226"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7283686732766955" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="catalog.css"><style>
+ .scenario{--art:url("growth.svg");font-size:18px;line-height:1.7}
+ .scenario .field[hidden]{display:none}
+ .scenario .field select{max-width:100%;width:100%;font-size:17px}
+ .scenario .field{min-width:0}
+ .scenario .field span{line-height:1.45}
+ .scenario details p{margin:12px 0}
+ .scenario a{overflow-wrap:anywhere}
+ .scenario dd{max-width:100%;text-align:right}
+ .scenario dl div:first-child dd{text-align:left}
+ .scenario .section{border-top:2px solid var(--accent);font-weight:bold}
+ </style></head>
+<body><main class="wrap scenario">
+<header class="hero"><a href="calculators.html">← 전체 금융 계산기</a>
+<h1>예금 vs 월배당 ETF 비교 계산기</h1><p>같은 원금으로 1년·5년·10년 뒤 세후 이자와 분배금, 인출액을 포함한 자산을 비교합니다.</p></header>
+<noscript>계산하려면 자바스크립트를 켜 주세요.</noscript><form method="post" class="card" id="scenario" data-model="compare" autocomplete="off">
+    <div class="fields">
+      <label class="field"><span>투자 원금 · 만원</span><input name="capital" type="number" min="1" max="10000000" step="0.0001" value="10000" required></label>
+      <label class="field"><span>예금 연 금리 · %</span><input name="rate" type="number" min="0" max="30" step="0.0001" value="3" required></label>
+      <label class="field"><span>이자 실효세율 · %</span><input name="depositTax" type="number" min="0" max="100" step="0.0001" value="15.4" required></label>
+      <label class="field"><span>ETF 연 분배율 · %</span><input name="yieldRate" type="number" min="0" max="100" step="0.0001" value="8" required></label>
+      <label class="field"><span>분배 후 ETF 연 가격 등락률 · %</span><input name="growth" type="number" min="-100" max="100" step="0.0001" value="0" required></label>
+      <label class="field"><span>분배금 실효세율 · %</span><input name="etfTax" type="number" min="0" max="100" step="0.0001" value="15.4" required></label>
+      <label class="field"><span>양쪽 세후 소득 재투자율 · %</span><input name="reinvest" type="number" min="0" max="100" step="0.0001" value="0" required></label>
+      <label class="field"><span>하락 가정 연 가격 등락률 · %</span><input name="shock" type="number" min="-100" max="0" step="0.0001" value="-10" required></label>
+      <label class="field"><span>하락 가정 분배율 감축 비율 · %</span><input name="cut" type="number" min="0" max="100" step="0.0001" value="30" required></label>
+    </div>
+    <div class="actions"><button type="submit" disabled>계산하기</button><button type="reset">예시 복원</button></div>
+</form>
+<dl id="result" class="hero-result" aria-live="polite" tabindex="-1"></dl><!-- catalog:links -->
+<aside class="next-tools"><strong>함께 계산해 보세요</strong><div><a href="covered-call.html" data-words="월배당 분배금 ETF 재투자 커버드콜">커버드콜 복리 계산기</a><a href="dividend.html" data-words="월배당 배당금 배당성장 ETF 복리">배당 재투자 복리 계산기</a></div></aside>
+<!-- /catalog:links -->
+<details class="card" open><summary>사용 방법과 계산 기준</summary>
+ <p>예금은 매년 만기 후 같은 금리로 갱신하며 월평균 이자는 비교용입니다. ETF는 월초 평가액에 연 분배율의 1/12을 곱하고 월말에 가격 변동과 세후 재투자를 반영합니다. 분배 후 가격 수익률을 입력하세요. 총수익률을 넣으면 분배금이 중복됩니다.</p><p>합계는 잔액과 누적 인출액의 합입니다. 인출액은 무이자로 보관합니다. 하락 가정은 매년 같은 하락률과 낮춘 분배율을 유지합니다. 15.4%는 변경 가능한 예시이며 옵션 프리미엄 등 실제 과세 비중에 맞춰 조정하세요. 매매세금·수수료·종합과세는 제외합니다. ETF는 원금 손실이 가능합니다.</p><strong>계산 예시</strong><p>1억원을 연 3%로 예치하고 이자세율을 15.4%로 가정하면 첫해 세후 이자는 253만 8천원입니다.</p></details>
+ <details class="card"><summary>분배금이 높으면 합계도 커지나요?</summary><p>가격이 하락하면 인출한 분배금 이상으로 잔액이 줄 수 있습니다. 기본 가정과 하락 가정의 합계를 함께 보세요.</p></details>
+ <div class="card"><strong>참고 자료 · 2026.12.26 검토</strong><p><a href="https://www.law.go.kr/법령/소득세법/제129조">소득세법 제129조</a> · <a href="https://www.law.go.kr/법령/지방세법/제103조의13">지방세법 제103조의13</a></p>
+ <p>예시를 내 조건으로 바꾸고 계산하기를 누르세요. 입력값은 브라우저에서만 계산합니다. 실제 지급액이나 투자 성과를 보장하지 않습니다.</p></div>
+ <footer><a href="./">홈</a> · <a href="calculators.html">전체 계산기</a> · <a href="privacy.html">개인정보처리방침</a> · <a href="disclaimer.html">면책사항</a></footer>
+</main></body></html>
