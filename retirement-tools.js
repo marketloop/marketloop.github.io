@@ -136,19 +136,65 @@ function housingManual(v) {
 function housing(x) {
   const manual=!(x.mode===0||x.mode==='0'||x.mode===false||x.mode==='table');
   const direct=manual?cash(housingManual(x.manual)):0;
+  const hasSpouse=x.spouse!==null&&x.spouse!==undefined;
+  // 가입 연령 요건은 소유자·배우자 중 연장자(단독이면 본인) 기준, 월 지급액은 연소자 기준
   const age=Math.min(x.age,x.spouse??x.age);
+  const older=Math.max(x.age,x.spouse??x.age);
   const rows=[];
+  if(manual){
+    if(older<55)
+      throw Error('현재 개시는 만 55세 이상 가입 연령 요건을 충족하지 못합니다'
+        +(hasSpouse?'(본인 '+x.age+'세·배우자 '+x.spouse+'세 모두 55세 미만). ':'(현재 '+x.age+'세). ')
+        +'주택소유자 또는 배우자 중 한 명이 만 55세 이상이어야 합니다.');
+    // 직접입력은 현재 개시만 계산하며 표의 85세 상한을 적용하지 않음
+    rows.push([age+'세 개시 · 월 지급액 (직접 입력)',won(direct)],
+      ['국민연금 합산 월액',won(direct+cash(x.nps))],
+      [age+x.term+'세 도달 전 누적 주택연금',won(direct*12*x.term)]);
+    if(hasSpouse){
+      rows.push(['적용 기준','부부 중 연소자 '+age+'세 기준 · 현재 개시(월 지급액은 부부 중 연소자 나이로 결정)']);
+      rows.push(['나이 요건',(age<55?'연장자 '+older+'세가 만 55세 이상이라 충족(두 사람 모두 55세 이상일 필요는 없음). ':'본인·배우자 중 연장자 '+older+'세가 만 55세 이상으로 충족. ')
+        +'국적·주택 보유·실거주 등 나이 외 자격은 HF에서 별도 확인하세요.']);
+    }
+    if(age>85){
+      rows.push([hasSpouse?'입력 기준':'적용 기준','현재('+age+'세) 개시 · HF 예상연금 조회 월액 직접입력 기준(공식 견적 아님)']);
+      rows.push(['표 범위 안내','HF 예시표는 연소자 55~85세까지이며 85세는 가입 상한이 아닙니다. 입력한 금액이 현재 개시 기준이라고 가정합니다.']);
+    }
+    return rows;
+  }
+  const skipped=[];
   for(const delay of [0,5,10]){
-    const start=age+delay;
-    if(start>85||delay>=x.term) continue;
-    const [amount,exact]=manual?[direct,false]:hf(start,x.price);
-    const type=manual?'직접 입력':exact?'HF 예시':'보간 추정';
+    if(delay>=x.term) continue;
+    const start=age+delay, olderStart=older+delay;
+    if(olderStart<55){skipped.push([delay,'age',start,olderStart]);continue;}
+    // 표의 55~85세는 연소자 기준 공개 예시표 범위(가입 상한 아님). 범위 밖은 외삽하지 않고 해당 시점만 제외
+    if(start<55||start>85){skipped.push([delay,'range',start,olderStart]);continue;}
+    const [amount,exact]=hf(start,x.price);
+    const type=exact?'HF 예시':'보간 추정';
     rows.push([start+'세 개시 · 월 지급액 ('+type+')',won(amount)],
       ['국민연금 합산 월액',won(amount+cash(x.nps))],
       [age+x.term+'세 도달 전 누적 주택연금',won(amount*12*(x.term-delay))]);
-    if(manual) break;
   }
-  if(!rows.length) throw Error('연소자 나이가 표 범위를 벗어납니다. HF 조회액 직접 입력을 선택하세요.');
+  if(!rows.length){
+    if(age>85)
+      throw Error('연소자 '+age+'세는 HF 예시표 범위(55~85세) 밖입니다. HF 예상연금 조회 월액을 직접 입력하세요(85세는 가입 상한이 아닙니다).');
+    const need=55-age;
+    if(need<=10&&[0,5,10].includes(need)&&older>=55)
+      throw Error('비교 기간('+x.term+'년)이 짧아 연소자 55세('+need+'년 후) 개시 시점이 제외됩니다. 비교 기간을 '+need+'년 초과로 늘리거나, 지금 개시의 HF 예상연금 조회 월액을 직접 입력하세요.');
+    if(need<=10&&[0,5,10].includes(need))
+      throw Error('비교 기간('+x.term+'년)이 짧아 만 55세('+need+'년 후) 개시 시점이 제외됩니다. 비교 기간을 '+need+'년 초과로 늘려 주세요.');
+    throw Error((older<55?'만 55세 이상 가입 연령 요건':'HF 예시표 범위(연소자 55~85세)')
+      +'을 충족하는 개시 시점이 현재·5년 후·10년 후 비교 대상에 없습니다(연소자 '+age+'세, 55세까지 '+need+'년).'
+      +(older>=55?' 지금 개시의 HF 예상연금 조회 월액을 직접 입력할 수 있습니다.':''));
+  }
+  for(const [delay,kind,start,olderStart] of skipped){
+    if(kind==='age'){
+      rows.push([(delay?delay+'년 후':'현재')+'('+(hasSpouse?'연장자 ':'')+olderStart+'세) 개시 제외',
+        '만 55세 이상 가입 연령 요건 미충족'+(hasSpouse?'(본인·배우자 중 연장자 '+olderStart+'세)':'')+' · 요건 충족 후 HF 예상연금 조회 월액 직접 입력 가능']);
+    } else if(start<55){
+      rows.push([(delay?delay+'년 후':'현재')+'(연소자 '+start+'세) 개시 제외',
+        'HF 예시표 범위(연소자 55~85세) 밖 · 연장자 '+olderStart+'세로 나이 요건은 충족 · HF 예상연금 조회 월액 직접 입력 필요 · 아래 미래 표 시나리오 참고']);
+    }
+  }
   return rows;
 }
 const models={basic,compare,severance,inflation,housing};
