@@ -351,6 +351,40 @@ class TestWebParity(unittest.TestCase):
         py_sim = sv.simulate_dividends(50_000, 1200, 0.05, 0.03, 3, 0.154, 100, False)["final"]["total_assets"]
         self.assertAlmostEqual(js_sim, py_sim, places=4)
 
+    def test_pension_isa_prior_used_2027(self):
+        # 2027년 귀속부터 ISA 전환 추가공제 한도 = min(전환금액×10%, max(0, 300만원 − 직전 2개 과세기간 적용액 합계))
+        # 소득세법 제59조의3 제4항 제2호(법률 제22151호, 부칙 제10조 제2항: 2027-01-01 이후 연금계좌 납입분부터)
+        cases = [("0", "1980000"), ("100", "1815000"), ("200", "1650000"), ("280", "1518000"),
+                 ("300", "1485000"), ("350", "1485000"), ("", "1980000"), ("100만원", "1815000")]
+        for prior_txt, credit in cases:
+            with self.subTest(prior=prior_txt):
+                self.setv("h-year", "2027")
+                self.setv("p-income", "5,000만원"); self.setv("p-pension", "600만원")
+                self.setv("p-irp", "300만원"); self.setv("p-isa", "3000만원"); self.setv("p-isa-prev", prior_txt)
+                html = self.render("pension", "p-result")
+                plain = html.replace(",", "")
+                self.assertIn(credit, plain)
+                self.assertIn("잔여 한도", html)
+                self.assertNotIn("NaN", html)
+                self.assertFalse(bool(self.ctx.eval("document.getElementById('p-isa-prev-wrap').hidden")))
+                self.assertTrue(bool(self.ctx.eval("document.getElementById('p-error').hidden")))
+        # 2026년은 기존 산식 유지(직전 사용액 무시)·입력 칸 숨김
+        self.setv("h-year", "2026"); self.setv("p-isa-prev", "100")
+        html = self.render("pension", "p-result")
+        self.assertIn("1980000", html.replace(",", ""))
+        self.assertTrue(bool(self.ctx.eval("document.getElementById('p-isa-prev-wrap').hidden")))
+        # 음수·잘못된 입력은 차단
+        self.setv("h-year", "2027"); self.setv("p-isa-prev", "-100")
+        self.render("pension", "p-result")
+        self.assertFalse(bool(self.ctx.eval("document.getElementById('p-error').hidden")))
+        self.setv("p-isa-prev", "abc")
+        self.render("pension", "p-result")
+        self.assertFalse(bool(self.ctx.eval("document.getElementById('p-error').hidden")))
+        # 원복
+        self.setv("p-isa-prev", "0"); self.setv("p-isa", "0"); self.setv("h-year", "2026")
+        self.render("pension", "p-result")
+        self.assertEqual(self.js("__errors"), [])
+
     def test_renderers_default_outputs(self):
         checks = [
             ("coveredcall", "cc-result", ["hero-result", "<details"]),

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css?v=bright2">
 <link rel="stylesheet" href="guide.css?v=bright2"><link rel="canonical" href="https://marketloop.github.io/"><meta property="og:locale" content="ko_KR"><meta property="og:type" content="website"><meta property="og:url" content="https://marketloop.github.io/"><meta property="og:title" content="상한가와 무한루프 금융건강검진과 금융 계산기"><meta property="og:description" content="연금과 건강보험, 세금, 대출, 주식 투자 계산기 25종"><meta name="google-site-verification" content="1vGkrH82YmGQHFtWwuryB-UXRYlhpPKEPN0N_kyX80A"><script>if(window.self!==window.top && new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('embed')</script>
 <style>.embed header,.embed nav,.embed footer,.embed .links,.embed .subtabs,.embed .adslot,.embed .panel-head{display:none!important}.embed main.wrap{padding:8px 0!important}.embed body{display:flow-root;min-height:0}.embed .panel{margin:0;padding-top:0}</style>
+<style>#p-isa-prev-wrap[hidden]{display:none}</style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7283686732766955" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="catalog.css"><script defer src="catalog.js"></script><script>if (['tab','sub','embed','initial','monthly','growth','yield','years','tax','reinvest'].some(key => new URLSearchParams(location.search).has(key))) document.documentElement.classList.add('tool-view')</script><link rel="stylesheet" href="portal.css?v=2"><script>if(document.documentElement.classList.contains('tool-view'))document.addEventListener('DOMContentLoaded',()=>{
 const items=document.querySelectorAll('.mlbar div a');
@@ -41,7 +42,7 @@ items[1].setAttribute('aria-current','page');
   <p class="brand">상한가와 무한루프</p>
   <h1>금융 계산기</h1>
   <p>2026년 기준 · 가정 기반 간이 계산 · 브라우저에서 바로 계산</p>
-  <p id="basis-line" style="font-size:12.5px">기준일 2026-12-25 · 최종 수정일 2026-12-28 · 100% 브라우저 계산(입력값 서버 저장 없음)</p>
+  <p id="basis-line" style="font-size:12.5px">기준일 2026-12-25 · 최종 수정일 2026-12-29 · 100% 브라우저 계산(입력값 서버 저장 없음)</p>
   <p><a href="./">홈</a> · <a href="calculators.html">전체 계산기</a> · <a href="plan.html">은퇴·세금·주거</a></p>
 </header>
 
@@ -449,8 +450,13 @@ items[1].setAttribute('aria-current','page');
           </label>
           <label class="field"><span>ISA 만기 후 연금계좌 전환금액</span>
             <input id="p-isa" type="text" inputmode="decimal" value="0" autocomplete="off">
-            <small>전환금액의 10%, 최대 300만원 추가 공제</small>
+            <small>전환금액의 10%, 최대 300만원 추가 공제(2027년 귀속은 직전 2개 과세기간 사용액만큼 한도 차감)</small>
           </label>
+          <div class="field" id="p-isa-prev-wrap" hidden>
+            <div class="field-head"><label for="p-isa-prev">직전 2개 과세기간 ISA 추가공제 대상액 합계 (만 원)</label></div>
+            <input id="p-isa-prev" type="text" inputmode="decimal" value="0" autocomplete="off">
+            <small><b>2027년 귀속부터 적용.</b> 만 원 단위 숫자로 입력하세요(예: 100 → 100만 원, “100만원”처럼 단위를 붙여도 됩니다). 환급액이 아니라 세액공제가 적용된(공제 대상이 된) 납입액 합계이며, 이력이 없으면 0원입니다. 모르면 0원으로 두면 가정값으로 계산됩니다. 시행 직전 연도(2026년) 이력과 같은 만기잔액의 분할납입 경과 적용은 국세청 확인이 필요합니다. ISA 전환금액이 0이면 입력은 결과에 영향을 주지 않습니다.</small>
+          </div>
         </div>
         <div class="chips">
           <button type="button" class="chip" data-p-preset="reset">초기화</button>
@@ -460,7 +466,7 @@ items[1].setAttribute('aria-current','page');
       <div id="p-result" class="results"></div><!-- catalog:pension-credit -->
 <aside class="next-tools"><strong>함께 계산해 보세요</strong><div><a href="isa.html" data-words="절세 비과세 중개형 세금">ISA 절세 계산기</a><a href="national-pension.html" data-words="노령연금 국민연금 조기수령 연기수령">국민연금 조기·연기 수령 계산기</a></div></aside>
 <!-- /catalog:pension-credit -->
-      <p class="note">가정 기반 시뮬레이션이며 투자·세무·법률 자문이 아닙니다. 2026년 귀속 기준 세액공제 한도는 연금저축 600만원, 연금저축+IRP 합산 900만원이며 공제율은 총급여 5,500만원(종합소득 4,500만원) 이하 16.5%, 초과 13.2%(지방소득세 포함)입니다. 실제 환급액은 산출세액과 다른 세액공제에 따라 달라질 수 있고, 55세 이전 중도해지 시 세액공제 받은 금액과 운용수익에 16.5% 기타소득세가 부과됩니다.</p>
+      <p class="note">가정 기반 시뮬레이션이며 투자·세무·법률 자문이 아닙니다. 2026년 귀속 기준 세액공제 한도는 연금저축 600만원, 연금저축+IRP 합산 900만원이며 공제율은 총급여 5,500만원(종합소득 4,500만원) 이하 16.5%, 초과 13.2%(지방소득세 포함)입니다. 2027년 귀속(2027년 1월 1일 이후 연금계좌 납입분)부터는 ISA 전환 추가 공제 한도(전환금액의 10%, 최대 300만원)에서 직전 2개 과세기간에 이 추가공제가 적용된 금액 합계를 차감한 잔액(최소 0원)이 한도입니다(소득세법 제59조의3 제4항 제2호, 법률 제22151호 부칙 제10조 제2항). 실제 환급액은 산출세액과 다른 세액공제에 따라 달라질 수 있고, 55세 이전 중도해지 시 세액공제 받은 금액과 운용수익에 16.5% 기타소득세가 부과됩니다.</p>
     </div>
   </section>
 
@@ -667,7 +673,7 @@ items[1].setAttribute('aria-current','page');
 <footer class="wrap">
   상한가와 무한루프 · 금융 계산기<br>
   모든 수치는 입력한 가정에 따른 참고용 간이 계산이며 투자·세무·법률 자문이 아닙니다.<br>
-  기준일 2026-12-25 · 최종 수정일 2026-12-28 · 공식 출처: 국민건강보험공단 · 보건복지부 · 국세청 · 행정안전부 · 금융위원회 · 법제처 국가법령정보센터<br>
+  기준일 2026-12-25 · 최종 수정일 2026-12-29 · 공식 출처: 국민건강보험공단 · 보건복지부 · 국세청 · 행정안전부 · 금융위원회 · 법제처 국가법령정보센터<br>
   입력한 금액과 개인정보는 서버로 전송·저장되지 않으며 브라우저에서만 계산됩니다.
 </footer>
 
@@ -676,7 +682,7 @@ items[1].setAttribute('aria-current','page');
 <script src="common.js?v=20261221b"></script>
 <script src="coveredcall.js?v=20261221b"></script>
 <script src="health.js?v=20261221b"></script>
-<script src="pension.js?v=20261221b"></script>
+<script src="pension.js?v=20261229a"></script>
 <script src="dsr.js?v=20261225a"></script>
 <script src="acquisition.js?v=20261226a"></script>
 <script src="stock.js?v=20261221b"></script>
