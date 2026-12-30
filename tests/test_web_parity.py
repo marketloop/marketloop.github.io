@@ -529,6 +529,81 @@ class TestWebParity(unittest.TestCase):
         self.setv("h-year", "2026")
         self.assertEqual(self.js("__errors"), [])
 
+    def test_2027_health_cap_year_switch_render(self):
+        # 2027년 확정 기준(보건복지부고시 제2026-280호·대통령령 제37003호)이 실제 렌더·연도 전환에 반영되는지 확인
+        ids = ["h-year", "h-relation", "h-fin", "h-public", "h-earned", "h-business", "h-other", "h-property",
+               "h-registered", "h-rental", "h-include-fun", "h-disabled", "h-veteran"]
+        for pre in ("hc", "hs"):
+            ids += [pre + s for s in ("-fin", "-public", "-earned", "-business", "-other", "-property",
+                                      "-registered", "-rental", "-disabled", "-veteran")]
+        ids += ["hc-conservative", "rv-fin", "rv-public", "rv-property", "rv-business", "rv-other",
+                "rv-relation", "rv-yield", "rv-taxable", "rv-tax", "rv-add", "rv-registered", "rv-rental", "rv-include-fun"]
+        saved = {i: (self.js("document.getElementById(" + json.dumps(i) + ").value"),
+                     self.js("document.getElementById(" + json.dumps(i) + ").checked")) for i in ids}
+        try:
+            self.setv("h-relation", "parent")
+            self.setv("h-fin", "8억"); self.setv("h-public", "0"); self.setv("h-earned", "0")
+            self.setv("h-business", "0"); self.setv("h-other", "0"); self.setv("h-property", "0")
+            self.setc("h-registered", False); self.setc("h-rental", False); self.setc("h-include-fun", False)
+            self.setc("h-disabled", False); self.setc("h-veteran", False)
+            self.setv("h-year", "2027")
+            html27 = self.render("health", "h-result")
+            plain27 = html27.replace(",", "")
+            self.assertIn("4715790", plain27)
+            self.assertIn("655490", plain27)
+            self.assertIn("5371280", plain27)
+            self.assertIn("보건복지부고시 제2026-280호", html27)
+            self.assertIn("대통령령 제37003호", html27)
+            self.assertIn("2026-12-31", html27)
+            self.assertNotIn("4,591,740", html27)
+            self.assertNotIn("공포 전", html27)
+            self.assertNotIn("고시 미발표", html27)
+            # 2026년으로 전환하면 기존 표시·계산 그대로(회귀 없음)
+            self.setv("h-year", "2026")
+            html26 = self.render("health", "h-result")
+            plain26 = html26.replace(",", "")
+            self.assertIn("4591740", plain26)
+            self.assertIn("5195090", plain26)
+            self.assertIn("4,591,740", html26)
+            self.assertNotIn("4,715,790", html26)
+            for bad in ("NaN", "undefined", "Infinity"):
+                self.assertNotIn(bad, html27)
+                self.assertNotIn(bad, html26)
+
+            # 부부 합산 세대: 2027년 상한 4,715,790 적용
+            self.setv("h-year", "2027")
+            for pre in ("hc", "hs"):
+                self.setv(pre + "-fin", "4억"); self.setv(pre + "-public", "0"); self.setv(pre + "-earned", "0")
+                self.setv(pre + "-business", "0"); self.setv(pre + "-other", "0"); self.setv(pre + "-property", "0")
+                self.setc(pre + "-registered", False); self.setc(pre + "-rental", False)
+                self.setc(pre + "-disabled", False); self.setc(pre + "-veteran", False)
+            self.setc("hc-conservative", False)
+            html_c = self.render("couple", "c-result")
+            plain_c = html_c.replace(",", "")
+            self.assertIn("4715790", plain_c)
+            self.assertIn("655490", plain_c)
+            self.assertIn("5371280", plain_c)
+            for bad in ("NaN", "undefined", "Infinity"):
+                self.assertNotIn(bad, html_c)
+
+            # 금융소득 역산: 2027년 상한이 건보료 차감 시나리오에 반영
+            self.setv("rv-fin", "8억"); self.setv("rv-public", "0"); self.setv("rv-property", "0")
+            self.setv("rv-business", "0"); self.setv("rv-other", "0"); self.setv("rv-relation", "parent")
+            self.setv("rv-yield", "12"); self.setv("rv-taxable", "100"); self.setv("rv-tax", "15.4")
+            self.setv("rv-add", "")
+            self.setc("rv-registered", False); self.setc("rv-rental", False); self.setc("rv-include-fun", False)
+            html_r = self.render("reverse", "rv-result")
+            plain_r = html_r.replace(",", "")
+            self.assertIn("4715790", plain_r)
+            self.assertIn("5371280", plain_r)
+            for bad in ("NaN", "undefined", "Infinity"):
+                self.assertNotIn(bad, html_r)
+            self.assertEqual(self.js("__errors"), [])
+        finally:
+            # 공유 컨텍스트 오염 방지: 이후 테스트를 위해 기본 입력값 복원
+            for i, (v, c) in saved.items():
+                self.setv(i, v); self.setc(i, c)
+
     # ── 스트레스 DSR: 5년 미만 혼합·주기형 + 음수 가산금리 (GPT-20261225-091355) ──
     def _dsr_set(self, region, rate_type, fixed, stress="", loan=""):
         self.setv("d-income", "6,000만원"); self.setv("d-rate", "4.5"); self.setv("d-years", "30")

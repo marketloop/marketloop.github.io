@@ -552,13 +552,26 @@ function updateYearUI(){
   if (box && r){
     var html = '';
     if (year === 2027){
-      html += '<div class="alertbox">2027년 기준: 확정된 항목(건강보험료율 7.19%·부과점수당 211.5원 동결, 연금계좌 세액공제 기본 한도·공제율)과 의결·시행령 대기 항목(장기요양 0.9994%, 청년 퇴직연금 특례), 미확정 항목(상·하한 고시, 재산등급 점수표, 피부양자·취득세 기준 등)이 섞여 있습니다. 미확정 항목은 2026년 기준을 유지한다는 가정으로 계산합니다.</div>';
+      var H = r.health || {}, HS = H.item_status || {};
+      var stRate = (HS.health_rate_pct && HS.health_rate_pct.status) || 'unconfirmed';
+      var stPts = (HS.point_value && HS.point_value.status) || 'unconfirmed';
+      var stLtc = (HS.ltc_rate_pct && HS.ltc_rate_pct.status) || 'unconfirmed';
+      var stPre = ((HS.min_premium && HS.min_premium.status) === 'confirmed' && (HS.max_premium && HS.max_premium.status) === 'confirmed') ? 'confirmed' : 'unconfirmed';
+      var stName = function(st){ return STATUS_LABEL[st] || st; };
+      var stTone = function(st){ return STATUS_TONE[st] || 'warn'; };
+      var confirmedList = [];
+      if (stRate === 'confirmed') confirmedList.push('건강보험료율 ' + H.health_rate_pct + '%');
+      if (stPts === 'confirmed') confirmedList.push('부과점수당 ' + H.point_value + '원 동결');
+      if (stLtc === 'confirmed') confirmedList.push('장기요양 ' + H.ltc_rate_pct + '%(' + fmtNum(H.ltc_ratio_pct, 2) + '%)');
+      if (stPre === 'confirmed') confirmedList.push('지역가입자 월 상·하한 ' + fmtNum(H.min_premium) + '원 / ' + fmtNum(H.max_premium) + '원');
+      confirmedList.push('연금계좌 세액공제 기본 한도·공제율');
+      html += '<div class="alertbox">2027년 기준: 확정된 항목(' + confirmedList.join(', ') + ')과 미확정 항목(재산등급 점수표, 피부양자·취득세 기준 등)이 섞여 있습니다. 미확정 항목은 2026년 기준을 유지한다는 가정으로 계산합니다.</div>';
       html += '<div class="status-pills">'
-        + badge('건강보험료율 7.19% · 확정', 'ok')
-        + badge('부과점수당 211.5원 · 확정', 'ok')
-        + badge('장기요양 0.9994% (13.90%) · 12/22 국무회의 의결, 공포 전', 'warn')
-        + badge('상·하한 20,160원 / 4,591,740원 · 미확정(2026 기준)', 'warn')
-        + badge('피부양자·취득세 기준 · 미확정(현행 유지 가정)', 'warn')
+        + badge('건강보험료율 ' + H.health_rate_pct + '% · ' + stName(stRate), stTone(stRate))
+        + badge('부과점수당 ' + H.point_value + '원 · ' + stName(stPts), stTone(stPts))
+        + badge('장기요양 ' + H.ltc_rate_pct + '% (' + fmtNum(H.ltc_ratio_pct, 2) + '%) · ' + stName(stLtc), stTone(stLtc))
+        + badge('상·하한 ' + fmtNum(H.min_premium) + '원 / ' + fmtNum(H.max_premium) + '원 · ' + stName(stPre), stTone(stPre))
+        + badge('피부양자·취득세 기준 · ' + stName('unconfirmed'), stTone('unconfirmed'))
         + '</div>';
     } else {
       html += '<div class="status-pills">'

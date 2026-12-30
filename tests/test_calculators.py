@@ -329,15 +329,23 @@ class TestPensionHealth(unittest.TestCase):
         self.assertEqual(r26["health"]["point_value"], 211.5)
         self.assertEqual(r26["health"]["min_premium"], 20_160)
         self.assertEqual(r26["health"]["max_premium"], 4_591_740)
-        # 2027년: 건강보험료율·부과점수당 금액 확정(동결), 장기요양 0.9994%·13.90% 의결, 상·하한 미확정
+        # 2027년: 건강보험료율·부과점수당 금액 확정(동결), 장기요양 0.9994%·13.90% 확정(대통령령 제37003호),
+        # 상·하한 확정(보건복지부고시 제2026-280호: 20,160원 / 4,715,790원)
         r27 = ph.load_rates(2027)
         self.assertEqual(r27["health"]["health_rate_pct"], 7.19)
         self.assertEqual(r27["health"]["point_value"], 211.5)
         self.assertEqual(r27["health"]["ltc_rate_pct"], 0.9994)
         self.assertEqual(r27["health"]["ltc_ratio_pct"], 13.90)
+        self.assertEqual(r27["health"]["min_premium"], 20_160)
+        self.assertEqual(r27["health"]["max_premium"], 4_715_790)
         self.assertEqual(r27["health"]["item_status"]["health_rate_pct"]["status"], "confirmed")
-        self.assertEqual(r27["health"]["item_status"]["ltc_rate_pct"]["status"], "decided")
-        self.assertEqual(r27["health"]["item_status"]["min_premium"]["status"], "unconfirmed")
+        self.assertEqual(r27["health"]["item_status"]["ltc_rate_pct"]["status"], "confirmed")
+        self.assertEqual(r27["health"]["item_status"]["ltc_ratio_pct"]["status"], "confirmed")
+        self.assertEqual(r27["health"]["item_status"]["min_premium"]["status"], "confirmed")
+        self.assertEqual(r27["health"]["item_status"]["max_premium"]["status"], "confirmed")
+        # 관련 없는 항목은 여전히 미확정(현행 유지 가정)으로 남아 있어야 한다
+        self.assertEqual(r27["health"]["item_status"]["property_grades"]["status"], "unconfirmed")
+        self.assertEqual(r27["health"]["item_status"]["income_floor_monthly"]["status"], "unconfirmed")
         # 2027년 계산: 소득 0, 재산 2억 → 113,000 / 15,700 (113,000 × 13.90% = 15,707 → 절사)
         res27 = ph.calc_health(0, 0, 0, 0, 0, 200_000_000, "spouse", False, False, False, False, 2027)
         self.assertEqual(res27["year"], 2027)
@@ -647,6 +655,62 @@ class TestPensionHealth(unittest.TestCase):
         # 2027년 12개월 전 기간 반올림 비율, 2026년 1~10월은 종전 비율 유지
         self.assertEqual(ph.load_rates(2026)["health"]["ltc_rounded_from_month"], 11)
         self.assertEqual(ph.load_rates(2027)["health"]["ltc_rounded_from_month"], 1)
+
+    def test_2027_health_cap_confirmed_2026_280(self):
+        # 보건복지부고시 제2026-280호(2026-12-28 개정, 2027-01-01 시행): 지역가입자 월 상한 4,715,790원·하한 20,160원
+        # 노인장기요양보험법 시행령 대통령령 제37003호: 장기요양보험료율 0.9994% → 13.90%
+        def rp(fin, prop, year):
+            return ph.calc_health(fin, 0, 0, 0, 0, prop, "spouse", False, False, False, False, year)["regional_premium"]
+
+        # 가상 소득평가액 연 8억·과표 0: 상한 적용 → 4,715,790 + 655,490 = 5,371,280
+        p = rp(800_000_000, 0, 2027)
+        self.assertEqual(p["health_premium"], 4_715_790)
+        self.assertEqual(p["ltc_premium"], 655_490)
+        self.assertEqual(p["total_month"], 5_371_280)
+        self.assertEqual(p["total_year"], 64_455_360)
+        # 같은 입력의 2026년(기존 상한 4,591,740)은 변경 없음
+        p26 = rp(800_000_000, 0, 2026)
+        self.assertEqual(p26["health_premium"], 4_591_740)
+        self.assertEqual(p26["ltc_premium"], 603_350)
+        self.assertEqual(p26["total_month"], 5_195_090)
+        # 연 7.8억: 상한 미적용 → 4,673,500 + 649,610 = 5,323,110
+        p78 = rp(780_000_000, 0, 2027)
+        self.assertEqual(p78["health_premium"], 4_673_500)
+        self.assertEqual(p78["ltc_premium"], 649_610)
+        self.assertEqual(p78["total_month"], 5_323_110)
+        # 연 7.2억: 상한 미적용(4,314,000 < 4,715,790) → 4,314,000 + 599,640 = 4,913,640 (기존과 동일)
+        p72 = rp(720_000_000, 0, 2027)
+        self.assertEqual(p72["health_premium"], 4_314_000)
+        self.assertEqual(p72["ltc_premium"], 599_640)
+        self.assertEqual(p72["total_month"], 4_913_640)
+        # 소득 0·재산 0: 하한 20,160 + 2,800 = 22,960 (2026년의 22,800과 다름, 2027년 13.90% 기준)
+        p0 = rp(0, 0, 2027)
+        self.assertEqual(p0["health_premium"], 20_160)
+        self.assertEqual(p0["ltc_premium"], 2_800)
+        self.assertEqual(p0["total_month"], 22_960)
+        # 상한 경계: 상한 직전(4,715,440)은 그대로, 넘으면 4,715,790 적용
+        below = rp(787_000_000, 0, 2027)
+        self.assertEqual(below["health_premium"], 4_715_440)
+        self.assertEqual(below["ltc_premium"], 655_440)
+        above = rp(787_100_000, 0, 2027)
+        self.assertEqual(above["health_premium"], 4_715_790)
+        self.assertEqual(above["ltc_premium"], 655_490)
+        # 재산점수 가산이 상한을 넘기면 상한 적용: 7.8억(4,673,500) + 재산 2억(439점×211.5=92,848.5)
+        p78p = rp(780_000_000, 200_000_000, 2027)
+        self.assertEqual(p78p["property_points"], 439)
+        self.assertEqual(p78p["health_premium"], 4_715_790)
+        self.assertEqual(p78p["total_month"], 5_371_280)
+        # 부부 합산(동일 세대 지역보험료)에도 2027 상한 적용
+        couple = ph.calc_health_couple(
+            dict(financial_income=400_000_000), dict(financial_income=400_000_000), year=2027)
+        self.assertEqual(couple["household_premium"]["health_premium"], 4_715_790)
+        self.assertEqual(couple["household_premium"]["total_month"], 5_371_280)
+        self.assertEqual(couple["actual_premium"]["total_month"], 5_371_280)
+        # 금융소득 역산의 건보료 차감 시나리오에도 2027 상한 반영
+        rev = ph.calc_financial_reverse(
+            financial_income=800_000_000, property_tax_base=0, etf_yield_pct=12,
+            taxable_ratio_pct=100, dividend_tax_pct=15.4, year=2027)
+        self.assertEqual(rev["scenarios"]["current"]["monthly_health"], 5_371_280)
 
     def test_property_points_boundaries(self):
         self.assertEqual(ph.property_points(0), (0, 0))
