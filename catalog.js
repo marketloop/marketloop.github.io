@@ -36,7 +36,8 @@
   window.addEventListener('hashchange', () => {
     search.value = '';
     refresh();
-    root.querySelector('.choices:not([hidden]) h2')?.focus();
+    const target = document.getElementById(location.hash.slice(1));
+    (target?.matches('.directory h2') ? target : root.querySelector('.choices:not([hidden]) h2'))?.focus();
   });
   refresh();
 })();
