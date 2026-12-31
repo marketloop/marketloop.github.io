@@ -15,7 +15,7 @@
 const items=document.querySelectorAll('.mlbar div a');
 items[0].removeAttribute('aria-current');
 items[1].setAttribute('aria-current','page');
-});</script><link rel="stylesheet" href="home-photo.css"></head>
+});</script><link rel="stylesheet" href="home-photo.css?v=20261231b"></head>
 <body><nav class="mlbar" aria-label="주요 서비스"><a class="mlname" href="index.html">상한가와 무한루프</a><div><a href="index.html" aria-current="page">홈</a><a href="calculators.html">금융 계산기</a><a href="checkup.html">금융건강검진</a></div></nav><!-- catalog:home -->
 <main class="finder">
 
@@ -35,6 +35,16 @@ items[1].setAttribute('aria-current','page');
 <section class="choices" id="topic-valuation"><h2 tabindex="-1">주식·ETF</h2><div><a href="valuation.html" data-words="적정가 PER PBR EPS ROE 기업가치">주식 적정주가 계산기</a><a href="forex.html" data-words="미국주식 달러 환차익 환전 원화 ETF">환율 반영 해외주식 수익률 계산기</a><a href="average.html" data-words="평단가 추가매수 본전 손실회복">주식 물타기·손실복구 계산기</a></div></section>
 <section class="choices" id="topic-dsr"><h2 tabindex="-1">부동산·대출</h2><div><a href="dsr.html" data-words="주담대 주택담보대출 한도 연봉">스트레스 DSR 대출 한도 계산기</a><a href="acquisition.html" data-words="취등록세 아파트 매매 부동산">주택 취득세 계산기</a><a href="hug.html" data-words="전세보험 보증금 반환 보증보험">HUG 빌라 전세보증 한도 계산기</a><a href="repay.html" data-words="주담대 원리금 중도상환 금리">주택담보대출 중도상환 vs 투자 계산기</a></div></section>
 <section class="choices" id="topic-national-pension"><h2 tabindex="-1">연금·절세</h2><div><a href="national-pension.html" data-words="노령연금 국민연금 조기수령 연기수령">국민연금 조기·연기 수령 계산기</a><a href="pension-credit.html" data-words="연말정산 연금저축 IRP 개인연금">연금저축·IRP 세액공제 계산기</a><a href="isa.html" data-words="절세 비과세 중개형 세금">ISA 절세 계산기</a><a href="basic-pension.html" data-words="노인 노령연금 수급자격 재산 소득인정액 감액 부부 65세">기초연금 수급 가능 여부 계산기</a><a href="severance.html" data-words="퇴직소득세 퇴직연금 절세 퇴직급여 일시불 IRP">퇴직금 일시금 vs 연금수령 계산기</a></div></section>
+<section class="choices" id="topic-checkup" hidden><h2 tabindex="-1">금융건강검진</h2><div>
+<a href="health-tools.html#flow" data-words="월수지 생활비 연금 월배당">은퇴 후 현금흐름 계산기</a>
+<a href="health-tools.html#freedom" data-words="급여대체율 파이어족 생활비 충당률">경제적 자유 달성도 계산기</a>
+<a href="health-tools.html#reserve" data-words="비상금 긴급자금 실직 소득중단">비상자금 적정성 계산기</a>
+<a href="health-tools.html#assets" data-words="자산배분 분산투자 재무점수">자산 포트폴리오 건강도 계산기</a>
+<a href="health-tools.html#debt" data-words="대출 금리상승 원리금">부채 위험도 계산기</a>
+<a href="health-tools.html#care" data-words="간병인 요양 병원비">노후 의료비·간병비 계산기</a>
+<a href="health-tools.html#crash" data-words="급락 하락장 주가회복">주식시장 폭락 대응력 계산기</a>
+<a href="health-tools.html#solo" data-words="유족연금 사별 1인가구">배우자 사망 후 생활비 계산기</a>
+</div></section>
 </main>
 <!-- /catalog:home --><div class="legacy">
 
@@ -42,7 +52,7 @@ items[1].setAttribute('aria-current','page');
   <p class="brand">상한가와 무한루프</p>
   <h1>금융 계산기</h1>
   <p>2026년 기준 · 가정 기반 간이 계산 · 브라우저에서 바로 계산</p>
-  <p id="basis-line" style="font-size:12.5px">기준일 2026-12-25 · 최종 수정일 2026-12-29 · 100% 브라우저 계산(입력값 서버 저장 없음)</p>
+  <p id="basis-line" style="font-size:12.5px">기준일 2026-12-25 · 최종 수정일 2026-12-31 · 100% 브라우저 계산(입력값 서버 저장 없음)</p>
   <p><a href="./">홈</a> · <a href="calculators.html">전체 계산기</a> · <a href="plan.html">은퇴·세금·주거</a></p>
 </header>
 
@@ -673,7 +683,7 @@ items[1].setAttribute('aria-current','page');
 <footer class="wrap">
   상한가와 무한루프 · 금융 계산기<br>
   모든 수치는 입력한 가정에 따른 참고용 간이 계산이며 투자·세무·법률 자문이 아닙니다.<br>
-  기준일 2026-12-25 · 최종 수정일 2026-12-29 · 공식 출처: 국민건강보험공단 · 보건복지부 · 국세청 · 행정안전부 · 금융위원회 · 법제처 국가법령정보센터<br>
+  기준일 2026-12-25 · 최종 수정일 2026-12-31 · 공식 출처: 국민건강보험공단 · 보건복지부 · 국세청 · 행정안전부 · 금융위원회 · 법제처 국가법령정보센터<br>
   입력한 금액과 개인정보는 서버로 전송·저장되지 않으며 브라우저에서만 계산됩니다.
 </footer>
 

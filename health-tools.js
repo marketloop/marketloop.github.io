@@ -71,9 +71,14 @@ freedom:{
 crash:{
  title:'주식시장 폭락 대응력',question:'은퇴 직후와 10년 뒤에 급락하면 결과가 어떻게 달라질까요?',
  fields:[['주식·ETF 평가액',20000],['사용 가능한 현금',3000],['월 생활비',300],['월 연금 등 고정소득',180],['현재 월 분배금',80],['급락 폭',50,'%',99,1],['회복 기간',5,'년',30,1],['회복 전 주당 분배금 감소율',30,'%',100]],
- note:'같은 기간(10년 + 회복 기간)을 비교합니다. 시작 시점 또는 10년 후에 한 번 급락하고 매월 같은 비율로 직전 가격까지 회복한다고 가정합니다. 그 외 가격은 고정합니다. 주당 분배금은 회복 기간에만 줄고 보유 수량에 비례합니다. 매월 소득을 먼저 쓰고 남으면 현금으로 보관합니다. 부족하면 현금, 주식 순으로 사용합니다. 물가·거래비용·현금 이자는 제외합니다.',
+ note:'두 경우 모두 은퇴일부터 10년과 회복 기간을 더한 시점에 잔액을 비교합니다. 현금이 모자라면 월초 주가로 주식을 팔고, 회복 기간에는 월말에 주가가 오릅니다. 마지막 달 말에는 급락 전 주가로 남은 주식을 평가해 현금과 합산합니다. 이미 판 주식은 돌아오지 않습니다. 금액은 원 단위로 반올림해 표시합니다. 시작 시점 또는 10년 후에 한 번 급락하고 매월 같은 비율로 직전 가격까지 회복한다고 가정합니다. 그 외 가격은 고정합니다. 주당 분배금은 회복 기간에만 줄고 보유 수량에 비례합니다. 매월 소득을 먼저 쓰고 남으면 현금으로 보관합니다. 부족하면 현금, 주식 순으로 사용합니다. 물가·거래비용·현금 이자는 제외합니다.',
  run([a,b,c,d,e,f,g,h]){
  if(!a&&e)throw Error('평가액이 0이면 분배금도 0으로 입력하세요.');
+ const money=value=>{
+ const krw=Math.round(value*10000);
+ const large=Math.floor(krw/10000),rest=krw%10000;
+ return rest?(large?fmt(large)+'만 ':'')+fmt(rest)+'원':fmt(large)+'만 원';
+ };
  function simulate(start){
  let units=a,cash=b,first=0,sold=0,missing=0;
  for(let m=0;m<120+12*g;m++){
@@ -91,13 +96,14 @@ crash:{
  cash=0;
  }
  }
- return [won(cash+units),won(sold),first?first+'개월째 / '+won(missing):'부족 없음'];
+ // At the end of the final month both paths have returned to a unit price of 1.
+ return [money(cash+units),money(sold),first?first+'개월째 / '+money(missing):'부족 없음'];
  }
  const early=simulate(0),late=simulate(120);
- return [['지금 급락 직후 주식 평가액',won(a*(1-f/100))],...[early,late].flatMap((r,i)=>{
+ return [['지금 급락 직후 주식 평가액',money(a*(1-f/100))],...[early,late].flatMap((r,i)=>{
  const label=i?'10년 뒤 급락':'즉시 급락';
- return [[label+' · '+(10+g)+'년 후 잔액',r[0]],[label+' · 누적 매도',r[1]],[label+' · 첫 부족 / 누적 부족',r[2]]];}),
- ...[20,30,50].map(x=>[x+'% 하락 직후 주식',won(a*(1-x/100))])];
+ return [[label+' · '+(10+g)+'년 뒤 잔액',r[0]],[label+' · 누적 매도',r[1]],[label+' · 첫 부족 / 누적 부족',r[2]]];}),
+ ...[20,30,50].map(x=>[x+'% 하락 직후 주식',money(a*(1-x/100))])];
  }}
 };
 if(typeof module!=='undefined')module.exports=tests;

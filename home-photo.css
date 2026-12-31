@@ -9,3 +9,16 @@ html:not(.tool-view) body{background:#f6f7f8!important}
 html:not(.tool-view) .mlbar a[aria-current]{background:#15334d;color:white}
 @media(max-width:650px){.finder .mlintro h1{aspect-ratio:2.36;font-size:clamp(18px,5.3vw,26px);background-position:80% center}.mlintro h1 small{font-size:14px;margin-bottom:6px}.mlintro h1 span{max-width:6em}}
 @media(max-width:650px){.finder .mlintro h1 span{max-width:none;font-size:5vw}}
+
+/* Keep the complete photo at the right of a shorter banner. */
+.finder .mlintro h1{
+ aspect-ratio:9/2;
+ background-color:#0c1b2c;
+ background-position:left center,right center;
+ background-size:100% 100%,auto 100%;
+ background-repeat:no-repeat;
+}
+@media(max-width:650px){
+ .finder .mlintro h1{aspect-ratio:3.54}
+ .finder .mlintro h1 small{margin-bottom:3px}
+}
