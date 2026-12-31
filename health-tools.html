@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>금융건강검진 계산기 · 상한가와 무한루프</title>
+<meta name="description" content="은퇴 후 생활비, 자산과 부채, 간병비, 주가 급락에 대한 가계 대응력을 점검합니다.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7fa;color:#18324b;font:18px/1.6 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{width:min(94%,780px);margin:24px auto}a{color:#14635c}h1{font-size:clamp(1.55rem,5vw,2rem);margin:20px 0 0}
+nav,section div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+form,section{padding:clamp(14px,4vw,28px);background:white;border-radius:20px;margin:16px 0;border:1px solid #d1e0e5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:18px}
+input,select,button{font:inherit;color:inherit;background:white;border:1px solid #91a9b8;border-radius:10px;padding:10px;width:100%;margin-top:6px}
+input{text-align:right}select{margin:12px 0}button{cursor:pointer;width:auto;padding:12px 20px;margin-top:20px}
+button:first-of-type{background:#09695e;color:white}summary{cursor:pointer;color:#116256;padding:12px 0}
+section{background:#e2f6ef}section div{padding:10px 0;border-bottom:1px solid #beded7}section div:first-child{font-size:1.25em;color:#07594d}strong{margin-left:auto}footer{margin:30px 0;color:#41576c}
+</style></head>
+<body><main><nav><a href="checkup.html">← 금융건강검진</a><a href="index.html">상한가와 무한루프</a></nav>
+<select id="choose" aria-label="계산기 선택"></select>
+<h1 id="title"></h1><p id="question"></p>
+<p>첫 화면은 가상 예시입니다. 금액은 만 원 단위로, 소득은 세후로 입력하세요. 상세 조건에도 예시값이 적용됩니다.</p>
+<noscript>계산하려면 자바스크립트를 켜 주세요.</noscript>
+<form id="inputs" novalidate></form>
+<section tabindex="-1" aria-label="계산 결과" aria-live="polite" id="result"></section>
+<h2>계산 기준</h2><p id="note"></p>
+<footer>입력값은 이 화면에서만 계산합니다. 결과는 입력한 가정에 따른 참고용 추정치입니다.<br>
+<a href="checkup.html">검진 목록</a> · <a href="privacy.html">개인정보처리방침</a> · <a href="disclaimer.html">면책사항</a></footer>
+</main><script src="health-tools.js"></script></body></html>
